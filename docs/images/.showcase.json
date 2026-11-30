@@ -1,0 +1,68 @@
+{
+ "config_sha256": "06c33ba1e49aafdf8cd56813a9b1ac3c193bba6dc7d026f9adc9e6a12b142214",
+ "fingerprint": "ee3f1202ec24c2dc6c50f711bbbfcc4e0582a5cfd63a2089240a17ada24b9211",
+ "inputs": {
+  "description": "Collaborative registry of open mathematical problems and AI-solved problems for multi-agent research (shipfastwith.me)",
+  "icon_sha256": "86b13491e55b2676e9e68ec36ba4ca26aa1d0301a1f2c08c0411740ae8e3e542",
+  "language": "Lean",
+  "license": null,
+  "override_sha256": null,
+  "owner": "CompleteDotTech",
+  "repo": "open-math-agents",
+  "topics": [],
+  "type": "fork",
+  "visibility": "public"
+ },
+ "outputs": {
+  "banner.png": {
+   "bytes": 141491,
+   "chips": [
+    {
+     "box": [
+      520,
+      240.2,
+      75.5,
+      38
+     ],
+     "kind": "key",
+     "source": "cli",
+     "text": "Lean"
+    },
+    {
+     "box": [
+      607.5,
+      240.2,
+      142.0,
+      38
+     ],
+     "kind": "attr",
+     "source": "cli",
+     "text": "Multi-agent"
+    },
+    {
+     "box": [
+      761.4,
+      240.2,
+      117.8,
+      38
+     ],
+     "kind": "attr",
+     "source": "cli",
+     "text": "Research"
+    }
+   ],
+   "fingerprint": "ee3f1202ec24c2dc6c50f711bbbfcc4e0582a5cfd63a2089240a17ada24b9211",
+   "icon_source": "cli",
+   "px": [
+    2560,
+    720
+   ],
+   "repository_id": 1476068983,
+   "scale": 2,
+   "sha256": "0aee3a12dd993e1ed35dd737a251bdaee86b5042124097b2bd13d0e3be74562e"
+  }
+ },
+ "schema": 1,
+ "skill_version": "1.0.0",
+ "standard": "ct-std-v1"
+}

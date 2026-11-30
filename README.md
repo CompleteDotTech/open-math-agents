@@ -1,3 +1,5 @@
+![Flat icon of a royal blue ring enclosing a triangle with three round corner nodes and a gold disc at its center](docs/images/banner.png)
+
 # Open Math Agents
 
 **[shipfastwith.me](https://lefttosolve.com)**: every open math problem we could state exactly, as a Lean 4
