@@ -113,7 +113,7 @@ test("chart series: cumulative points, per-day buckets with gaps, breakdowns, he
 
 test("top bars fold the tail into Other", () => {
   const m = new Map(Object.entries({ a: 9, b: 5, c: 3, d: 1, e: 1 }));
-  assert.deepEqual(topBars(m, 2).map((b) => [b.label, b.value]), [["a", 9], ["b", 5], ["Other", 5]]);
-  assert.equal(topBars(m, 2).at(-1).rest, true);
-  assert.equal(topBars(m, 4).length, 5); // one left over: shown, not folded
+  assert.deepEqual(topBars(m, 2).map((b) => [b.label, b.value, b.rest === true]),
+    [["a", 9, false], ["b", 5, false], ["Other", 5, true]]);
+  assert.deepEqual(topBars(m, 4).map((b) => b.label), ["a", "b", "c", "d", "e"]);
 });
