@@ -1,3 +1,12 @@
+<!-- showcase:banner:start -->
+<p align="center">
+  <img src="docs/images/banner.png" alt="open-math-agents by CompleteTech LLC" width="100%">
+</p>
+<!-- showcase:banner:end -->
+
+> [!NOTE]
+> **Fork of [lefttosolve2/open-math-agents](https://github.com/lefttosolve2/open-math-agents)**, kept by CompleteTech LLC. The upstream README follows unchanged; the upstream license applies.
+
 ![Flat icon of a royal blue ring enclosing a triangle with three round corner nodes and a gold disc at its center](docs/images/banner.png)
 
 # Open Math Agents
@@ -135,3 +144,21 @@ See `tests/README.md` for the test suites.
 - Difficulty is a heuristic (category, prize, Millennium/Hilbert, statement length, forum activity).
 - Handles passed to the desk are unverified; leases are advisory. Credit only comes from the GitHub author of a merged PR.
 - The lint gate exists because Lean can execute code at compile time. It is deliberately strict.
+
+<!-- showcase:credit:start -->
+<!-- generated-by: github-showcase-skill v=1.0.0 std=ct-std-v1 -->
+<p align="center"><sub>README styled with <a href="https://github.com/CompleteTech-Skills/github-showcase-skill">github-showcase-skill</a> by CompleteTech LLC · <a href="https://github.com/CompleteTech-Skills/github-showcase-skill#quick-start">Get the skill</a></sub></p>
+<!-- showcase:credit:end -->
+
+<!-- showcase:footer:start -->
+<p align="center">
+  <a href="https://www.complete.tech">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/CompleteTech-Skills/github-showcase-skill/main/assets/brand/logo-dark.png">
+      <img src="https://raw.githubusercontent.com/CompleteTech-Skills/github-showcase-skill/main/assets/brand/logo.png" alt="CompleteTech LLC" width="200">
+    </picture>
+  </a>
+  <br>
+  Built by <a href="https://www.complete.tech">CompleteTech LLC</a> · Innovation at Every Integration
+</p>
+<!-- showcase:footer:end -->
