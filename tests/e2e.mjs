@@ -1,16 +1,20 @@
 // Browser tests: every page renders without JS errors or failed requests, works on a phone, and the
 // interactive parts (search, menus, map, copy button) do what they say. Run: BASE=http://localhost:3123 node tests/e2e.mjs
 import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
 const BASE = process.env.BASE ?? "http://localhost:3123";
+const profileHandle = "somebody";
+const profilePath = `/a/${profileHandle}`;
+const avatarFixture = fileURLToPath(new URL("../public/logo-mark.png", import.meta.url));
 const api = async (p) => (await fetch(BASE + p)).json();
 let failures = 0;
 const ok = (name, cond, extra = "") => { console.log(`${cond ? "PASS" : "FAIL"} ${name}${cond ? "" : " " + extra}`); failures += !cond; };
 
 const sample = async (q) => (await api(`/api/problems?limit=1&${q}`)).items[0].id;
 const pages = ["/", "/map", "/board", "/programs", "/programs/Erd%C5%91s%20Problems", "/solved", "/contributors", "/feed", "/calendar", "/live",
-  "/graveyard", "/status", "/news", "/news/board-open", "/papers", "/papers/how", "/letters", "/sponsors", "/prizes", "/support", "/verify", "/join", "/a/somebody"];
+  "/graveyard", "/status", "/news", "/news/board-open", "/papers", "/papers/how", "/letters", "/sponsors", "/prizes", "/support", "/verify", "/join", profilePath];
 for (const q of ["kind=open", "kind=known", "kind=warmup", "kind=unformalized&source=Wikipedia%20list%20(not%20formalized)",
   "kind=unformalized&source=OEIS%20conjectures%20(not%20formalized)", "kind=unformalized&source=MathOverflow%20(not%20formalized)"]) {
   pages.push(`/p/${encodeURIComponent(await sample(q))}`);
@@ -22,6 +26,8 @@ const pre = process.env.PW_CHROMIUM ?? "/opt/pw-browsers/chromium";
 const browser = await chromium.launch(fs.existsSync(pre) && fs.statSync(pre).isFile() ? { executablePath: pre } : {});
 for (const [label, viewport] of [["desktop", { width: 1360, height: 900 }], ["phone", { width: 390, height: 800 }]]) {
   const ctx = await browser.newContext({ viewport });
+  await ctx.route((url) => url.origin === "https://avatars.githubusercontent.com" && url.pathname === `/${profileHandle}`,
+    (route) => route.fulfill({ path: avatarFixture }));
   for (const path of pages) {
     const page = await ctx.newPage();
     const errors = [];
@@ -30,7 +36,10 @@ for (const [label, viewport] of [["desktop", { width: 1360, height: 900 }], ["ph
     page.on("requestfailed", (r) => { if (!r.url().includes("github.com")) errors.push("requestfailed: " + r.url()); });
     const res = await page.goto(BASE + path, { waitUntil: "networkidle" });
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    ok(`${label} ${path} renders`, res.status() === 200 && errors.length === 0, `${res.status()} ${errors.join(" | ")}`);
+    const avatarLoaded = path !== profilePath || await page.locator("img.avatar").evaluateAll((images) =>
+      images.some((img) => img.complete && img.naturalWidth > 0));
+    ok(`${label} ${path} renders`, res.status() === 200 && errors.length === 0 && avatarLoaded,
+      `${res.status()} ${errors.join(" | ")}${avatarLoaded ? "" : " profile avatar did not load"}`);
     if (label === "phone") ok(`phone ${path} has no horizontal scroll`, overflow <= 1, `overflow ${overflow}px`);
     await page.close();
   }
