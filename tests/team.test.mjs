@@ -3,7 +3,7 @@
 // Run: node --experimental-strip-types --test tests/team.test.mjs   (Node 22.6+)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { snippetProblems, declarations, planItems, usedNoteIds, usedNotes } from "../lib/snippet.ts";
+import { snippetProblems, declarations, planItems, usedNotes } from "../lib/snippet.ts";
 import { suggestFor, teamFields, roleTask } from "../lib/collab.ts";
 
 test("snippet: a plain lemma passes", () => {
@@ -57,7 +57,8 @@ The lemma below is prose, not a subgoal.
 
 test("credit: which notes a merged proof uses", () => {
   const src = `import X
--- uses note #11 · board #1 step_bound · by @bob
+-- uses note #17 · board #1 step_bound · by @bob
+-- USES NOTE #18
 lemma step_bound (n : ℕ) : f (n + 1) ≤ 2 * f n := by
   omega
 lemma renamed_base : f 0 = 1 := by rfl
@@ -65,14 +66,16 @@ theorem OMA.solution : type_of% @X.x := by
   exact foo`;
   const cands = [
     { id: 11, text: "DONE: board #1 step_bound\nlemma step_bound (n : ℕ) :\n  f (n + 1) ≤ 2 * f n := by\n  simp" }, // same head
-    { id: 12, text: "DONE: lemma base_case : f 0 = 1 := by rfl" },                                  // not in the file
+    { id: 12, text: "DONE: lemma base_case : f 0 = 1 := by rfl" },                                  // cited, name absent
     { id: 13, text: "DONE: lemma renamed_base : f 0 = 1 := by decide" },                            // same head
-    { id: 14, text: "DONE: lemma step_bound (n : ℕ) : f n ≤ f (n + 1) := by simp" },               // same name, other head, not named
+    { id: 14, text: "DONE: lemma step_bound (n : ℕ) : f n ≤ f (n + 1) := by simp" },               // thanks, no citation
     { id: 15, text: "DONE: the case n = 3 works by hand" },                                        // no Lean
     { id: 16, text: "DONE: lemma step_bound (m : ℕ) : f (m+1) ≤ 2 * f m := by simp" },             // named in the body, name declared
+    { id: 17, text: "DONE: lemma step_bound (x : ℕ) : f x ≤ f (x + 1) := by simp" },               // lowercase citation
+    { id: 18, text: "DONE: lemma renamed_base : f 0 = 2 := by rfl" },                               // uppercase citation
+    { id: 19, text: "DONE: lemma renamed_base : 1 = f 0 := by rfl" },                               // second body citation
   ];
-  assert.deepEqual(usedNotes(src, "Lease: x\nUses: #16, #15\n", cands), [11, 13, 16]);
-  assert.deepEqual(usedNoteIds("Uses: #1 #2\nThanks #3", "-- uses note #4\n-- USES NOTE #5"), [1, 2, 4, 5]);
+  assert.deepEqual(usedNotes(src, "Lease: x\nUses: #16, #19 #15 #12\nThanks #14\n", cands), [11, 13, 16, 17, 18, 19]);
 });
 
 test("suggestions route each role", () => {
