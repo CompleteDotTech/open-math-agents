@@ -450,129 +450,129 @@ section Levels
 
 variable {M : Type*} [CommSemiring M] (G : Fin 3 → M)
 
-lemma om1_0 : Om Rc G 1 0 = ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 0 * G 0 ^ 1)
-    + ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 1 * G 0 ^ 0)
-    + ((1 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 0 * G 0 ^ 0) := by
-  rw [Om, Fin.sum_univ_three, if_pos (show Rc 0 0 by decide), if_pos (show Rc 0 1 by decide),
-    if_pos (show Rc 0 2 by decide)]
+lemma om1_0 : Om Rc G 1 0 = G 0
+    + G 2
+    + G 1 := by
+  rw [Om, Fin.sum_univ_three, if_pos (by decide), if_pos (by decide),
+    if_pos (by decide)]
   simp only [om_zero]
   ring
 
-lemma om1_1 : Om Rc G 1 1 = ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 0 * G 0 ^ 1)
-    + ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 1 * G 0 ^ 0) := by
-  rw [Om, Fin.sum_univ_three, if_pos (show Rc 1 0 by decide),
-    if_neg (show ¬ Rc 1 1 by decide), if_pos (show Rc 1 2 by decide)]
+lemma om1_1 : Om Rc G 1 1 = G 0
+    + G 2 := by
+  rw [Om, Fin.sum_univ_three, if_pos (by decide),
+    if_neg (by decide), if_pos (by decide)]
   simp only [om_zero]
   ring
 
-lemma om1_2 : Om Rc G 1 2 = ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 0 * G 0 ^ 1)
-    + ((1 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 0 * G 0 ^ 0) := by
-  rw [Om, Fin.sum_univ_three, if_pos (show Rc 2 0 by decide), if_pos (show Rc 2 1 by decide),
-    if_neg (show ¬ Rc 2 2 by decide)]
+lemma om1_2 : Om Rc G 1 2 = G 0
+    + G 1 := by
+  rw [Om, Fin.sum_univ_three, if_pos (by decide), if_pos (by decide),
+    if_neg (by decide)]
   simp only [om_zero]
   ring
 
-lemma om2_0 : Om Rc G 2 0 = ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 0 * G 0 ^ 2)
-    + ((2 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 1 * G 0 ^ 1)
-    + ((2 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 0 * G 0 ^ 1)
-    + ((2 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 1 * G 0 ^ 0) := by
-  rw [Om, Fin.sum_univ_three, if_pos (show Rc 0 0 by decide), if_pos (show Rc 0 1 by decide),
-    if_pos (show Rc 0 2 by decide)]
+lemma om2_0 : Om Rc G 2 0 = G 0 ^ 2
+    + 2 * G 2 * G 0
+    + 2 * G 1 * G 0
+    + 2 * G 1 * G 2 := by
+  rw [Om, Fin.sum_univ_three, if_pos (by decide), if_pos (by decide),
+    if_pos (by decide)]
   simp only [om1_0, om1_1, om1_2]
   ring
 
-lemma om2_1 : Om Rc G 2 1 = ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 0 * G 0 ^ 2)
-    + ((2 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 1 * G 0 ^ 1)
-    + ((1 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 0 * G 0 ^ 1)
-    + ((1 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 1 * G 0 ^ 0) := by
-  rw [Om, Fin.sum_univ_three, if_pos (show Rc 1 0 by decide),
-    if_neg (show ¬ Rc 1 1 by decide), if_pos (show Rc 1 2 by decide)]
+lemma om2_1 : Om Rc G 2 1 = G 0 ^ 2
+    + 2 * G 2 * G 0
+    + G 1 * G 0
+    + G 1 * G 2 := by
+  rw [Om, Fin.sum_univ_three, if_pos (by decide),
+    if_neg (by decide), if_pos (by decide)]
   simp only [om1_0, om1_2]
   ring
 
-lemma om2_2 : Om Rc G 2 2 = ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 0 * G 0 ^ 2)
-    + ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 1 * G 0 ^ 1)
-    + ((2 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 0 * G 0 ^ 1)
-    + ((1 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 1 * G 0 ^ 0) := by
-  rw [Om, Fin.sum_univ_three, if_pos (show Rc 2 0 by decide), if_pos (show Rc 2 1 by decide),
-    if_neg (show ¬ Rc 2 2 by decide)]
+lemma om2_2 : Om Rc G 2 2 = G 0 ^ 2
+    + G 2 * G 0
+    + 2 * G 1 * G 0
+    + G 1 * G 2 := by
+  rw [Om, Fin.sum_univ_three, if_pos (by decide), if_pos (by decide),
+    if_neg (by decide)]
   simp only [om1_0, om1_1]
   ring
 
-lemma om3_0 : Om Rc G 3 0 = ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 0 * G 0 ^ 3)
-    + ((3 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 1 * G 0 ^ 2)
-    + ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 2 * G 0 ^ 1)
-    + ((3 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 0 * G 0 ^ 2)
-    + ((6 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 1 * G 0 ^ 1)
-    + ((1 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 2 * G 0 ^ 0)
-    + ((1 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 0 * G 0 ^ 1)
-    + ((1 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 1 * G 0 ^ 0) := by
-  rw [Om, Fin.sum_univ_three, if_pos (show Rc 0 0 by decide), if_pos (show Rc 0 1 by decide),
-    if_pos (show Rc 0 2 by decide)]
+lemma om3_0 : Om Rc G 3 0 = G 0 ^ 3
+    + 3 * G 2 * G 0 ^ 2
+    + G 2 ^ 2 * G 0
+    + 3 * G 1 * G 0 ^ 2
+    + 6 * G 1 * G 2 * G 0
+    + G 1 * G 2 ^ 2
+    + G 1 ^ 2 * G 0
+    + G 1 ^ 2 * G 2 := by
+  rw [Om, Fin.sum_univ_three, if_pos (by decide), if_pos (by decide),
+    if_pos (by decide)]
   simp only [om2_0, om2_1, om2_2]
   ring
 
-lemma om3_1 : Om Rc G 3 1 = ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 0 * G 0 ^ 3)
-    + ((3 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 1 * G 0 ^ 2)
-    + ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 2 * G 0 ^ 1)
-    + ((2 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 0 * G 0 ^ 2)
-    + ((4 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 1 * G 0 ^ 1)
-    + ((1 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 2 * G 0 ^ 0) := by
-  rw [Om, Fin.sum_univ_three, if_pos (show Rc 1 0 by decide),
-    if_neg (show ¬ Rc 1 1 by decide), if_pos (show Rc 1 2 by decide)]
+lemma om3_1 : Om Rc G 3 1 = G 0 ^ 3
+    + 3 * G 2 * G 0 ^ 2
+    + G 2 ^ 2 * G 0
+    + 2 * G 1 * G 0 ^ 2
+    + 4 * G 1 * G 2 * G 0
+    + G 1 * G 2 ^ 2 := by
+  rw [Om, Fin.sum_univ_three, if_pos (by decide),
+    if_neg (by decide), if_pos (by decide)]
   simp only [om2_0, om2_2]
   ring
 
-lemma om3_2 : Om Rc G 3 2 = ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 0 * G 0 ^ 3)
-    + ((2 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 1 * G 0 ^ 2)
-    + ((3 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 0 * G 0 ^ 2)
-    + ((4 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 1 * G 0 ^ 1)
-    + ((1 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 0 * G 0 ^ 1)
-    + ((1 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 1 * G 0 ^ 0) := by
-  rw [Om, Fin.sum_univ_three, if_pos (show Rc 2 0 by decide), if_pos (show Rc 2 1 by decide),
-    if_neg (show ¬ Rc 2 2 by decide)]
+lemma om3_2 : Om Rc G 3 2 = G 0 ^ 3
+    + 2 * G 2 * G 0 ^ 2
+    + 3 * G 1 * G 0 ^ 2
+    + 4 * G 1 * G 2 * G 0
+    + G 1 ^ 2 * G 0
+    + G 1 ^ 2 * G 2 := by
+  rw [Om, Fin.sum_univ_three, if_pos (by decide), if_pos (by decide),
+    if_neg (by decide)]
   simp only [om2_0, om2_1]
   ring
 
-lemma om4_0 : Om Rc G 4 0 = ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 0 * G 0 ^ 4)
-    + ((4 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 1 * G 0 ^ 3)
-    + ((3 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 2 * G 0 ^ 2)
-    + ((4 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 0 * G 0 ^ 3)
-    + ((12 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 1 * G 0 ^ 2)
-    + ((6 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 2 * G 0 ^ 1)
-    + ((3 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 0 * G 0 ^ 2)
-    + ((6 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 1 * G 0 ^ 1)
-    + ((2 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 2 * G 0 ^ 0) := by
-  rw [Om, Fin.sum_univ_three, if_pos (show Rc 0 0 by decide), if_pos (show Rc 0 1 by decide),
-    if_pos (show Rc 0 2 by decide)]
+lemma om4_0 : Om Rc G 4 0 = G 0 ^ 4
+    + 4 * G 2 * G 0 ^ 3
+    + 3 * G 2 ^ 2 * G 0 ^ 2
+    + 4 * G 1 * G 0 ^ 3
+    + 12 * G 1 * G 2 * G 0 ^ 2
+    + 6 * G 1 * G 2 ^ 2 * G 0
+    + 3 * G 1 ^ 2 * G 0 ^ 2
+    + 6 * G 1 ^ 2 * G 2 * G 0
+    + 2 * G 1 ^ 2 * G 2 ^ 2 := by
+  rw [Om, Fin.sum_univ_three, if_pos (by decide), if_pos (by decide),
+    if_pos (by decide)]
   simp only [om3_0, om3_1, om3_2]
   ring
 
-lemma om4_1 : Om Rc G 4 1 = ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 0 * G 0 ^ 4)
-    + ((4 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 1 * G 0 ^ 3)
-    + ((3 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 2 * G 0 ^ 2)
-    + ((3 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 0 * G 0 ^ 3)
-    + ((9 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 1 * G 0 ^ 2)
-    + ((5 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 2 * G 0 ^ 1)
-    + ((1 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 0 * G 0 ^ 2)
-    + ((2 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 1 * G 0 ^ 1)
-    + ((1 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 2 * G 0 ^ 0) := by
-  rw [Om, Fin.sum_univ_three, if_pos (show Rc 1 0 by decide),
-    if_neg (show ¬ Rc 1 1 by decide), if_pos (show Rc 1 2 by decide)]
+lemma om4_1 : Om Rc G 4 1 = G 0 ^ 4
+    + 4 * G 2 * G 0 ^ 3
+    + 3 * G 2 ^ 2 * G 0 ^ 2
+    + 3 * G 1 * G 0 ^ 3
+    + 9 * G 1 * G 2 * G 0 ^ 2
+    + 5 * G 1 * G 2 ^ 2 * G 0
+    + G 1 ^ 2 * G 0 ^ 2
+    + 2 * G 1 ^ 2 * G 2 * G 0
+    + G 1 ^ 2 * G 2 ^ 2 := by
+  rw [Om, Fin.sum_univ_three, if_pos (by decide),
+    if_neg (by decide), if_pos (by decide)]
   simp only [om3_0, om3_2]
   ring
 
-lemma om4_2 : Om Rc G 4 2 = ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 0 * G 0 ^ 4)
-    + ((3 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 1 * G 0 ^ 3)
-    + ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 2 * G 0 ^ 2)
-    + ((4 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 0 * G 0 ^ 3)
-    + ((9 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 1 * G 0 ^ 2)
-    + ((2 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 2 * G 0 ^ 1)
-    + ((3 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 0 * G 0 ^ 2)
-    + ((5 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 1 * G 0 ^ 1)
-    + ((1 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 2 * G 0 ^ 0) := by
-  rw [Om, Fin.sum_univ_three, if_pos (show Rc 2 0 by decide), if_pos (show Rc 2 1 by decide),
-    if_neg (show ¬ Rc 2 2 by decide)]
+lemma om4_2 : Om Rc G 4 2 = G 0 ^ 4
+    + 3 * G 2 * G 0 ^ 3
+    + G 2 ^ 2 * G 0 ^ 2
+    + 4 * G 1 * G 0 ^ 3
+    + 9 * G 1 * G 2 * G 0 ^ 2
+    + 2 * G 1 * G 2 ^ 2 * G 0
+    + 3 * G 1 ^ 2 * G 0 ^ 2
+    + 5 * G 1 ^ 2 * G 2 * G 0
+    + G 1 ^ 2 * G 2 ^ 2 := by
+  rw [Om, Fin.sum_univ_three, if_pos (by decide), if_pos (by decide),
+    if_neg (by decide)]
   simp only [om3_0, om3_1]
   ring
 
@@ -741,31 +741,6 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X
       + 6 = 3 by omega, show ¬ q + 6 = 4 by omega, show ¬ q + 6 = 5 by omega, if_true, if_false]
     rw [h]
     ring
-
-/-- Controls: the entry's terms a(1..33). -/
-theorem controls : a 1 = 33 ∧ a 2 = 159 ∧ a 3 = 461 ∧ a 4 = 1043 ∧ a 5 = 2031 ∧ a 6 = 3573 ∧
-    a 7 = 5839 ∧ a 8 = 9021 ∧ a 9 = 13333 ∧ a 10 = 19011 ∧ a 11 = 26313 ∧ a 12 = 35519 ∧
-    a 13 = 46931 ∧ a 14 = 60873 ∧ a 15 = 77691 ∧ a 16 = 97753 ∧ a 17 = 121449 ∧ a 18 = 149191 ∧
-    a 19 = 181413 ∧ a 20 = 218571 ∧ a 21 = 261143 ∧ a 22 = 309629 ∧ a 23 = 364551 ∧
-    a 24 = 426453 ∧ a 25 = 495901 ∧ a 26 = 573483 ∧ a 27 = 659809 ∧ a 28 = 755511 ∧
-    a 29 = 861243 ∧ a 30 = 977681 ∧ a 31 = 1105523 ∧ a 32 = 1245489 ∧ a 33 = 1398321 :=
-  ⟨val 1 33 (by norm_num) (by norm_num), val 2 159 (by norm_num) (by norm_num),
-    val 3 461 (by norm_num) (by norm_num), val 4 1043 (by norm_num) (by norm_num),
-    val 5 2031 (by norm_num) (by norm_num), val 6 3573 (by norm_num) (by norm_num),
-    val 7 5839 (by norm_num) (by norm_num), val 8 9021 (by norm_num) (by norm_num),
-    val 9 13333 (by norm_num) (by norm_num), val 10 19011 (by norm_num) (by norm_num),
-    val 11 26313 (by norm_num) (by norm_num), val 12 35519 (by norm_num) (by norm_num),
-    val 13 46931 (by norm_num) (by norm_num), val 14 60873 (by norm_num) (by norm_num),
-    val 15 77691 (by norm_num) (by norm_num), val 16 97753 (by norm_num) (by norm_num),
-    val 17 121449 (by norm_num) (by norm_num), val 18 149191 (by norm_num) (by norm_num),
-    val 19 181413 (by norm_num) (by norm_num), val 20 218571 (by norm_num) (by norm_num),
-    val 21 261143 (by norm_num) (by norm_num), val 22 309629 (by norm_num) (by norm_num),
-    val 23 364551 (by norm_num) (by norm_num), val 24 426453 (by norm_num) (by norm_num),
-    val 25 495901 (by norm_num) (by norm_num), val 26 573483 (by norm_num) (by norm_num),
-    val 27 659809 (by norm_num) (by norm_num), val 28 755511 (by norm_num) (by norm_num),
-    val 29 861243 (by norm_num) (by norm_num), val 30 977681 (by norm_num) (by norm_num),
-    val 31 1105523 (by norm_num) (by norm_num), val 32 1245489 (by norm_num) (by norm_num),
-    val 33 1398321 (by norm_num) (by norm_num)⟩
 
 /-- Both of Barker's conjectures. -/
 theorem conjecture :

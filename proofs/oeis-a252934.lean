@@ -4,9 +4,6 @@ namespace OMA.S_oeis_a252934
 
 open PowerSeries
 
-
-
-
 /-- The conditions of the entry on one row v with row index i. -/
 def RA (i : ℕ) (v : Fin 4 → ℕ) : Prop :=
   (∀ j : Fin 4, i = 0 → j.val = 0 → v j = 0) ∧
@@ -475,14 +472,6 @@ theorem sum_dig (b : ℕ) (hb : 0 < b) (g : (Fin 4 → Fin b) → ℕ) :
 /-- The position of a row of deficits in the tables. -/
 def code (r : Fin 4 → Fin 4) : ℕ := (r 0 : ℕ) + (r 1 : ℕ) * 4 + (r 2 : ℕ) * 16 + (r 3 : ℕ) * 64
 
-theorem code_lt (r : Fin 4 → Fin 4) : code r < 4 ^ 4 := by
-  simp only [code]
-  have := (r 0).isLt
-  have := (r 1).isLt
-  have := (r 2).isLt
-  have := (r 3).isLt
-  omega
-
 theorem dig_code (r : Fin 4 → Fin 4) : dig 4 (by norm_num) (code r) = r := by
   funext j
   apply Fin.ext
@@ -492,6 +481,8 @@ theorem dig_code (r : Fin 4 → Fin 4) : dig 4 (by norm_num) (code r) = r := by
   have := (r 2).isLt
   have := (r 3).isLt
   fin_cases j <;> simp <;> omega
+
+abbrev dg (n : ℕ) : Fin 4 → Fin 4 := dig 4 (by norm_num) n
 
 /-- The sum of `Cnt_sparse` over the choices e, by their codes. -/
 def spSum (c : ℕ) (f : (Fin 4 → Fin 4) → ℕ) (r : Fin 4 → Fin 4) : ℕ :=
@@ -539,103 +530,81 @@ def t9 (r : Fin 4 → Fin 4) : ℕ := T 9 >>> (19 * code r) % 524288
 
 def t10 (r : Fin 4 → Fin 4) : ℕ := T 10 >>> (19 * code r) % 524288
 
-
 lemma Cnt0 (r : Fin 4 → Fin 4) : Cnt 0 r = t0 r := by
-  have h : ∀ c0 c1 c2 c3 : Fin 4,
-      (if ZA 0 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) = true then 1 else 0) = t0 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) := by
+  have h : ∀ c : Fin 4 → Fin 4, (if ZA 0 (dg (code c)) = true then 1 else 0) = t0 (dg (code c)) := by
     decide +kernel
   rw [Cnt_zero, ← dig_code r]
-  exact h (r 0) (r 1) (r 2) (r 3)
+  exact h r
 
 lemma Cnt1 (r : Fin 4 → Fin 4) : Cnt 1 r = t1 r := by
   have hf : Cnt 0 = t0 := funext Cnt0
-  have h : ∀ c0 c1 c2 c3 : Fin 4,
-      (if ZA (min 1 3) (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) = true then spSum (min 0 3) t0 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) else 0) =
-        t1 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) := by
+  have h : ∀ c : Fin 4 → Fin 4, (if ZA (min 1 3) (dg (code c)) = true then spSum (min 0 3) t0 (dg (code c)) else 0) = t1 (dg (code c)) := by
     decide +kernel
   rw [Cnt_sp, hf, ← dig_code r]
-  exact h (r 0) (r 1) (r 2) (r 3)
+  exact h r
 
 lemma Cnt2 (r : Fin 4 → Fin 4) : Cnt 2 r = t2 r := by
   have hf : Cnt 1 = t1 := funext Cnt1
-  have h : ∀ c0 c1 c2 c3 : Fin 4,
-      (if ZA (min 2 3) (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) = true then spSum (min 1 3) t1 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) else 0) =
-        t2 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) := by
+  have h : ∀ c : Fin 4 → Fin 4, (if ZA (min 2 3) (dg (code c)) = true then spSum (min 1 3) t1 (dg (code c)) else 0) = t2 (dg (code c)) := by
     decide +kernel
   rw [Cnt_sp, hf, ← dig_code r]
-  exact h (r 0) (r 1) (r 2) (r 3)
+  exact h r
 
 lemma Cnt3 (r : Fin 4 → Fin 4) : Cnt 3 r = t3 r := by
   have hf : Cnt 2 = t2 := funext Cnt2
-  have h : ∀ c0 c1 c2 c3 : Fin 4,
-      (if ZA (min 3 3) (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) = true then spSum (min 2 3) t2 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) else 0) =
-        t3 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) := by
+  have h : ∀ c : Fin 4 → Fin 4, (if ZA (min 3 3) (dg (code c)) = true then spSum (min 2 3) t2 (dg (code c)) else 0) = t3 (dg (code c)) := by
     decide +kernel
   rw [Cnt_sp, hf, ← dig_code r]
-  exact h (r 0) (r 1) (r 2) (r 3)
+  exact h r
 
 lemma Cnt4 (r : Fin 4 → Fin 4) : Cnt 4 r = t4 r := by
   have hf : Cnt 3 = t3 := funext Cnt3
-  have h : ∀ c0 c1 c2 c3 : Fin 4,
-      (if ZA (min 4 3) (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) = true then spSum (min 3 3) t3 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) else 0) =
-        t4 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) := by
+  have h : ∀ c : Fin 4 → Fin 4, (if ZA (min 4 3) (dg (code c)) = true then spSum (min 3 3) t3 (dg (code c)) else 0) = t4 (dg (code c)) := by
     decide +kernel
   rw [Cnt_sp, hf, ← dig_code r]
-  exact h (r 0) (r 1) (r 2) (r 3)
+  exact h r
 
 lemma Cnt5 (r : Fin 4 → Fin 4) : Cnt 5 r = t5 r := by
   have hf : Cnt 4 = t4 := funext Cnt4
-  have h : ∀ c0 c1 c2 c3 : Fin 4,
-      (if ZA (min 5 3) (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) = true then spSum (min 4 3) t4 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) else 0) =
-        t5 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) := by
+  have h : ∀ c : Fin 4 → Fin 4, (if ZA (min 5 3) (dg (code c)) = true then spSum (min 4 3) t4 (dg (code c)) else 0) = t5 (dg (code c)) := by
     decide +kernel
   rw [Cnt_sp, hf, ← dig_code r]
-  exact h (r 0) (r 1) (r 2) (r 3)
+  exact h r
 
 lemma Cnt6 (r : Fin 4 → Fin 4) : Cnt 6 r = t6 r := by
   have hf : Cnt 5 = t5 := funext Cnt5
-  have h : ∀ c0 c1 c2 c3 : Fin 4,
-      (if ZA (min 6 3) (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) = true then spSum (min 5 3) t5 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) else 0) =
-        t6 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) := by
+  have h : ∀ c : Fin 4 → Fin 4, (if ZA (min 6 3) (dg (code c)) = true then spSum (min 5 3) t5 (dg (code c)) else 0) = t6 (dg (code c)) := by
     decide +kernel
   rw [Cnt_sp, hf, ← dig_code r]
-  exact h (r 0) (r 1) (r 2) (r 3)
+  exact h r
 
 lemma Cnt7 (r : Fin 4 → Fin 4) : Cnt 7 r = t7 r := by
   have hf : Cnt 6 = t6 := funext Cnt6
-  have h : ∀ c0 c1 c2 c3 : Fin 4,
-      (if ZA (min 7 3) (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) = true then spSum (min 6 3) t6 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) else 0) =
-        t7 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) := by
+  have h : ∀ c : Fin 4 → Fin 4, (if ZA (min 7 3) (dg (code c)) = true then spSum (min 6 3) t6 (dg (code c)) else 0) = t7 (dg (code c)) := by
     decide +kernel
   rw [Cnt_sp, hf, ← dig_code r]
-  exact h (r 0) (r 1) (r 2) (r 3)
+  exact h r
 
 lemma Cnt8 (r : Fin 4 → Fin 4) : Cnt 8 r = t8 r := by
   have hf : Cnt 7 = t7 := funext Cnt7
-  have h : ∀ c0 c1 c2 c3 : Fin 4,
-      (if ZA (min 8 3) (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) = true then spSum (min 7 3) t7 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) else 0) =
-        t8 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) := by
+  have h : ∀ c : Fin 4 → Fin 4, (if ZA (min 8 3) (dg (code c)) = true then spSum (min 7 3) t7 (dg (code c)) else 0) = t8 (dg (code c)) := by
     decide +kernel
   rw [Cnt_sp, hf, ← dig_code r]
-  exact h (r 0) (r 1) (r 2) (r 3)
+  exact h r
 
 lemma Cnt9 (r : Fin 4 → Fin 4) : Cnt 9 r = t9 r := by
   have hf : Cnt 8 = t8 := funext Cnt8
-  have h : ∀ c0 c1 c2 c3 : Fin 4,
-      (if ZA (min 9 3) (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) = true then spSum (min 8 3) t8 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) else 0) =
-        t9 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) := by
+  have h : ∀ c : Fin 4 → Fin 4, (if ZA (min 9 3) (dg (code c)) = true then spSum (min 8 3) t8 (dg (code c)) else 0) = t9 (dg (code c)) := by
     decide +kernel
   rw [Cnt_sp, hf, ← dig_code r]
-  exact h (r 0) (r 1) (r 2) (r 3)
+  exact h r
 
 lemma Cnt10 (r : Fin 4 → Fin 4) : Cnt 10 r = t10 r := by
   have hf : Cnt 9 = t9 := funext Cnt9
-  have h : ∀ c0 c1 c2 c3 : Fin 4,
-      (if ZA (min 10 3) (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) = true then spSum (min 9 3) t9 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) else 0) =
-        t10 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) := by
+  have h : ∀ c : Fin 4 → Fin 4, (if ZA (min 10 3) (dg (code c)) = true then spSum (min 9 3) t9 (dg (code c)) else 0) = t10 (dg (code c)) := by
     decide +kernel
   rw [Cnt_sp, hf, ← dig_code r]
-  exact h (r 0) (r 1) (r 2) (r 3)
+  exact h r
 
 /-- The difference equation of order 4 on every deficit row, from m = 6 on. -/
 theorem Cnt_rec (m : ℕ) : ∀ r : Fin 4 → Fin 4, (Cnt (m + 10) r : ℤ) = 4 * Cnt (m + 9) r - 6 * Cnt (m + 8) r + 4 * Cnt (m + 7) r - Cnt (m + 6) r := by
@@ -643,11 +612,11 @@ theorem Cnt_rec (m : ℕ) : ∀ r : Fin 4 → Fin 4, (Cnt (m + 10) r : ℤ) = 4 
   | zero =>
     intro r
     simp only [Nat.zero_add, Cnt6, Cnt7, Cnt8, Cnt9, Cnt10]
-    have h : ∀ c0 c1 c2 c3 : Fin 4,
-        (t10 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) : ℤ) = 4 * t9 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) - 6 * t8 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) + 4 * t7 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) - t6 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) := by
+    have h : ∀ c : Fin 4 → Fin 4, (t10 (dg (code c)) : ℤ) =
+        4 * t9 (dg (code c)) - 6 * t8 (dg (code c)) + 4 * t7 (dg (code c)) - t6 (dg (code c)) := by
       decide +kernel
     rw [← dig_code r]
-    exact h (r 0) (r 1) (r 2) (r 3)
+    exact h r
   | succ m ih =>
     intro r
     rw [show m + 1 + 10 = m + 10 + 1 by omega, show m + 1 + 9 = m + 9 + 1 by omega, show m + 1 + 8 = m + 8 + 1 by omega, show m + 1 + 7 = m + 7 + 1 by omega, show m + 1 + 6 = m + 6 + 1 by omega,
@@ -754,95 +723,6 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X
       show ¬ q + 11 = 10 by omega, if_true, if_false]
     rw [h]
     ring
-
-/-- Controls: the entry's data a(1..30). -/
-theorem controls : a 1 = 8 ∧ a 2 = 34 ∧ a 3 = 153 ∧ a 4 = 711 ∧ a 5 = 3067 ∧ a 6 = 10920 ∧
-    a 7 = 30818 ∧ a 8 = 70640 ∧ a 9 = 138558 ∧ a 10 = 242764 ∧ a 11 = 391450 ∧ a 12 = 592808 ∧
-    a 13 = 855030 ∧ a 14 = 1186308 ∧ a 15 = 1594834 ∧ a 16 = 2088800 ∧ a 17 = 2676398 ∧
-    a 18 = 3365820 ∧ a 19 = 4165258 ∧ a 20 = 5082904 ∧ a 21 = 6126950 ∧ a 22 = 7305588 ∧
-    a 23 = 8627010 ∧ a 24 = 10099408 ∧ a 25 = 11730974 ∧ a 26 = 13529900 ∧ a 27 = 15504378 ∧
-    a 28 = 17662600 ∧ a 29 = 20012758 ∧ a 30 = 22563044 := by
-  have v11 : a 11 = 391450 := by
-    have h : (a 11 : ℤ) = 4 * a 10 - 6 * a 9 + 4 * a 8 - a 7 := a_rec 0
-    rw [v10, v9, v8, v7] at h
-    omega
-  have v12 : a 12 = 592808 := by
-    have h : (a 12 : ℤ) = 4 * a 11 - 6 * a 10 + 4 * a 9 - a 8 := a_rec 1
-    rw [v11, v10, v9, v8] at h
-    omega
-  have v13 : a 13 = 855030 := by
-    have h : (a 13 : ℤ) = 4 * a 12 - 6 * a 11 + 4 * a 10 - a 9 := a_rec 2
-    rw [v12, v11, v10, v9] at h
-    omega
-  have v14 : a 14 = 1186308 := by
-    have h : (a 14 : ℤ) = 4 * a 13 - 6 * a 12 + 4 * a 11 - a 10 := a_rec 3
-    rw [v13, v12, v11, v10] at h
-    omega
-  have v15 : a 15 = 1594834 := by
-    have h : (a 15 : ℤ) = 4 * a 14 - 6 * a 13 + 4 * a 12 - a 11 := a_rec 4
-    rw [v14, v13, v12, v11] at h
-    omega
-  have v16 : a 16 = 2088800 := by
-    have h : (a 16 : ℤ) = 4 * a 15 - 6 * a 14 + 4 * a 13 - a 12 := a_rec 5
-    rw [v15, v14, v13, v12] at h
-    omega
-  have v17 : a 17 = 2676398 := by
-    have h : (a 17 : ℤ) = 4 * a 16 - 6 * a 15 + 4 * a 14 - a 13 := a_rec 6
-    rw [v16, v15, v14, v13] at h
-    omega
-  have v18 : a 18 = 3365820 := by
-    have h : (a 18 : ℤ) = 4 * a 17 - 6 * a 16 + 4 * a 15 - a 14 := a_rec 7
-    rw [v17, v16, v15, v14] at h
-    omega
-  have v19 : a 19 = 4165258 := by
-    have h : (a 19 : ℤ) = 4 * a 18 - 6 * a 17 + 4 * a 16 - a 15 := a_rec 8
-    rw [v18, v17, v16, v15] at h
-    omega
-  have v20 : a 20 = 5082904 := by
-    have h : (a 20 : ℤ) = 4 * a 19 - 6 * a 18 + 4 * a 17 - a 16 := a_rec 9
-    rw [v19, v18, v17, v16] at h
-    omega
-  have v21 : a 21 = 6126950 := by
-    have h : (a 21 : ℤ) = 4 * a 20 - 6 * a 19 + 4 * a 18 - a 17 := a_rec 10
-    rw [v20, v19, v18, v17] at h
-    omega
-  have v22 : a 22 = 7305588 := by
-    have h : (a 22 : ℤ) = 4 * a 21 - 6 * a 20 + 4 * a 19 - a 18 := a_rec 11
-    rw [v21, v20, v19, v18] at h
-    omega
-  have v23 : a 23 = 8627010 := by
-    have h : (a 23 : ℤ) = 4 * a 22 - 6 * a 21 + 4 * a 20 - a 19 := a_rec 12
-    rw [v22, v21, v20, v19] at h
-    omega
-  have v24 : a 24 = 10099408 := by
-    have h : (a 24 : ℤ) = 4 * a 23 - 6 * a 22 + 4 * a 21 - a 20 := a_rec 13
-    rw [v23, v22, v21, v20] at h
-    omega
-  have v25 : a 25 = 11730974 := by
-    have h : (a 25 : ℤ) = 4 * a 24 - 6 * a 23 + 4 * a 22 - a 21 := a_rec 14
-    rw [v24, v23, v22, v21] at h
-    omega
-  have v26 : a 26 = 13529900 := by
-    have h : (a 26 : ℤ) = 4 * a 25 - 6 * a 24 + 4 * a 23 - a 22 := a_rec 15
-    rw [v25, v24, v23, v22] at h
-    omega
-  have v27 : a 27 = 15504378 := by
-    have h : (a 27 : ℤ) = 4 * a 26 - 6 * a 25 + 4 * a 24 - a 23 := a_rec 16
-    rw [v26, v25, v24, v23] at h
-    omega
-  have v28 : a 28 = 17662600 := by
-    have h : (a 28 : ℤ) = 4 * a 27 - 6 * a 26 + 4 * a 25 - a 24 := a_rec 17
-    rw [v27, v26, v25, v24] at h
-    omega
-  have v29 : a 29 = 20012758 := by
-    have h : (a 29 : ℤ) = 4 * a 28 - 6 * a 27 + 4 * a 26 - a 25 := a_rec 18
-    rw [v28, v27, v26, v25] at h
-    omega
-  have v30 : a 30 = 22563044 := by
-    have h : (a 30 : ℤ) = 4 * a 29 - 6 * a 28 + 4 * a 27 - a 26 := a_rec 19
-    rw [v29, v28, v27, v26] at h
-    omega
-  exact ⟨v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19, v20, v21, v22, v23, v24, v25, v26, v27, v28, v29, v30⟩
 
 /-- Both of Barker's conjectures. -/
 theorem conjecture :

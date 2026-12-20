@@ -1,13 +1,51 @@
+import { snapshotPages, writeSnapshot, type PendingKv } from "@/lib/pending-snapshot";
 import { verifyWorkflowToken } from "@/lib/ghoidc";
 import { json } from "@/lib/desk";
 import { pendingKv, PENDING_KEY } from "@/lib/pendingprs";
-import { PRS_KEY, submissionsOf, STATE_TEXT, type PublishedPr } from "@/lib/submissions";
+import { takenRows } from "@/lib/taken-core";
+import { PRS_KEY, getPrList, openRejections, submissionsOf, submissionMeaning, type PublishedPr } from "@/lib/submissions";
 import { getProfile } from "@/lib/db";
 import { HANDLE_RE } from "@/lib/params";
+import { openPrNumbers } from "@/lib/submitcore";
+import { normalizeOthers, othersRows } from "@/lib/otherprs-core";
+import { OTHERS_KEY } from "@/lib/otherprs";
+import { earliestOpenPrs } from "@/lib/earliest-pr";
 import { NextResponse } from "next/server";
 
 const ID_RE = /^[A-Za-z0-9_.'-]{1,200}$/;
+const HEAD_RE = /^[0-9a-f]{40}$/;
 const STATES = new Set(["checking", "verdict", "rejected", "review"]);
+const KINDS = new Set(["proof", "disproof", "statement", "reduction", "step"]);
+const SUBMISSION_PATH_RE = /^(proofs|reductions|statements)\/[A-Za-z0-9_.'-]{1,200}\.lean$/;
+
+function recoveredReasons(kv: PendingKv): Response {
+  async function* chunks() {
+    const encoder = new TextEncoder();
+    let count = 0;
+    for await (const page of snapshotPages<PublishedPr, "prs">(kv, PRS_KEY, "prs")) {
+      for (let offset = 0; offset < page.length; offset += 256) {
+        let chunk = "";
+        for (const p of page.slice(offset, offset + 256)) {
+          if (p.st !== "rejected" || !p.reason || !p.reasonHead || !HEAD_RE.test(p.reasonHead)) continue;
+          chunk += JSON.stringify({ pr: p.pr, head: p.reasonHead, reason: p.reason }) + "\n";
+          count++;
+        }
+        if (chunk) yield encoder.encode(chunk);
+      }
+    }
+    // A truncated read must never masquerade as a complete handover.
+    yield encoder.encode(JSON.stringify({ complete: count }) + "\n");
+  }
+  const iterator = chunks();
+  return new Response(new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      const part = await iterator.next();
+      if (part.done) controller.close();
+      else controller.enqueue(part.value);
+    },
+    async cancel() { await iterator.return(undefined); },
+  }), { headers: { "Content-Type": "application/x-ndjson", "Cache-Control": "no-store" } });
+}
 
 /**
  * The merger (backlog.yml, trusted: it never runs pull request code) posts the open pull requests here every 15 minutes:
@@ -15,53 +53,124 @@ const STATES = new Set(["checking", "verdict", "rejected", "review"]);
  * those problems out (lib/pendingprs.ts). `prs` lists every open pull request with its author and the state the merger
  * knows (check running, waiting for its verdict, rejected with the reason, labelled for review), and `queue` the checks
  * running and waiting in GitHub's queue: the submission status of each contributor (lib/submissions.ts).
+ * `others` (optional, [{ pr, title, by, since }]): the open pull requests whose title is no problem id (proposals,
+ * research notes, [batch] pull requests), for the "Proposals and notes" section of /a/<handle> (lib/otherprs.ts).
+ * Without it they come from the `prs` rows the problem-id filter leaves out, so an older merger's post still fills it.
  * Only a request proved by the workflow's GitHub OIDC token is accepted.
  */
 export async function POST(req: Request) {
-  const b = (await req.json().catch(() => null)) as { oidc?: string; items?: unknown[]; prs?: unknown[]; queue?: { running?: unknown; queued?: unknown; perHour?: unknown } } | null;
-  if (!b || !Array.isArray(b.items) || typeof b.oidc !== "string") return json({ error: "bad_request" }, 400);
+  const b = (await req.json().catch(() => null)) as { oidc?: string; recoverReasons?: boolean; items?: unknown[]; prs?: unknown[]; others?: unknown[]; queue?: { running?: unknown; queued?: unknown; perHour?: unknown }; listedFrom?: unknown; batchesAt?: unknown } | null;
+  if (!b || typeof b.oidc !== "string" || (b.recoverReasons !== true && !Array.isArray(b.items))) return json({ error: "bad_request" }, 400);
   if (!(await verifyWorkflowToken(b.oidc))) return json({ error: "unauthorized" }, 401);
-  const items = b.items
-    .map((x) => x as { id?: unknown; pr?: unknown; since?: unknown })
-    .filter((x) => typeof x.id === "string" && ID_RE.test(x.id) && Number.isInteger(x.pr))
-    .slice(0, 20000)
-    .map((x) => ({ id: x.id as string, pr: x.pr as number, since: typeof x.since === "string" ? x.since.slice(0, 25) : "" }));
   const kv = pendingKv();
   if (!kv) return json({ error: "kv_unavailable" }, 503);
+  if (b.recoverReasons === true) {
+    // A new publisher reads this once before replacing its predecessor's list.
+    // Never infer a reason's revision from an older snapshot that only recorded the PR number.
+    return recoveredReasons(kv);
+  }
+  if (!Array.isArray(b.items)) return json({ error: "bad_request" }, 400);
+  // by, f, ok (tools/pending_items.py, 12 Dec): the author, the file of a "[batch]" row, and "its check passed"; an older
+  // merger sends none of them, and the rows are read as before
+  const items = takenRows(b.items);
   const at = new Date().toISOString();
+  // when the batch job's shared list of open batches was made (the batch rows are as old as that): the desk's own submit
+  // events bridge the time after it (lib/pendingprs.ts)
+  const batchesAt = typeof b.batchesAt === "string" && !Number.isNaN(Date.parse(b.batchesAt)) && Date.parse(b.batchesAt) <= Date.parse(at)
+    ? new Date(b.batchesAt).toISOString() : undefined;
   // kept two hours: if the merger stops posting, the list fades out instead of blocking problems forever
-  await kv.put(PENDING_KEY, JSON.stringify({ at, items }), { expirationTtl: 7200 });
+  await writeSnapshot(kv, PENDING_KEY, "items", { at, ...(batchesAt ? { batchesAt } : {}) }, items);
   let prs = 0;
+  let listed = new Set<number>();
   if (Array.isArray(b.prs)) {
     const list: PublishedPr[] = b.prs
-      .map((x) => x as { pr?: unknown; id?: unknown; by?: unknown; since?: unknown; st?: unknown; reason?: unknown })
+      .map((x) => x as { pr?: unknown; id?: unknown; by?: unknown; since?: unknown; st?: unknown; reason?: unknown; reasonHead?: unknown; f?: unknown; kind?: unknown })
       .filter((x) => Number.isInteger(x.pr) && typeof x.id === "string" && ID_RE.test(x.id) && typeof x.by === "string" && HANDLE_RE.test(x.by.replace(/\[bot\]$/, "")))
-      .slice(0, 20000)
       .map((x) => ({
         pr: x.pr as number, id: x.id as string, by: x.by as string, since: typeof x.since === "string" ? x.since.slice(0, 25) : "",
         ...(typeof x.st === "string" && STATES.has(x.st) ? { st: x.st } : {}),
+        ...(x.st === "rejected" && typeof x.reason === "string" && x.reason &&
+          typeof x.reasonHead === "string" && HEAD_RE.test(x.reasonHead) ? { reasonHead: x.reasonHead } : {}),
         ...(typeof x.reason === "string" && x.reason ? { reason: x.reason.replace(/\s+/g, " ").slice(0, 300) } : {}),
+        // the submitted file, when the merger sends it: view=earliest matches by it instead of the title
+        ...(typeof x.f === "string" && SUBMISSION_PATH_RE.test(x.f) ? { f: x.f } : {}),
+        ...(typeof x.kind === "string" && KINDS.has(x.kind) ? { kind: x.kind as "proof" | "disproof" | "statement" | "reduction" | "step" } : {}),
       }));
     const n = (v: unknown) => (Number.isInteger(v) && (v as number) >= 0 ? (v as number) : null);
     const queue = { running: n(b.queue?.running) ?? 0, queued: n(b.queue?.queued), perHour: n(b.queue?.perHour) };
-    await kv.put(PRS_KEY, JSON.stringify({ at, queue, prs: list }), { expirationTtl: 7200 });
+    // when the merger's listing began, if it says (filing order: every pull request opened before then is listed)
+    const listedFrom = typeof b.listedFrom === "string" && !Number.isNaN(Date.parse(b.listedFrom)) && Date.parse(b.listedFrom) <= Date.parse(at)
+      ? new Date(b.listedFrom).toISOString() : undefined;
+    // open: every open pull request's number, before the problem-id filter above ([batch] titles fail it), less the
+    // rejected ones (as view=earliest): the queue's filing-order hold (app/api/queue/route.ts)
+    const open = openPrNumbers(b.prs);
+    await writeSnapshot(kv, PRS_KEY, "prs", { at, queue, open, ...(listedFrom ? { listedFrom } : {}) }, list);
     prs = list.length;
+    listed = new Set(list.map((p) => p.pr));
   }
-  return json({ ok: true, items: items.length, prs });
+  // Display only, after the lists above: a failure here never fails the post (the merger would retry it all).
+  let others: number | null | undefined;
+  const rows = othersRows(b.others, b.prs);
+  if (rows) {
+    try {
+      const list = normalizeOthers(rows, listed, (by) => HANDLE_RE.test(by.replace(/\[bot\]$/, "")));
+      await writeSnapshot(kv, OTHERS_KEY, "others", { at }, list);
+      others = list.length;
+    } catch {
+      others = null;
+    }
+  }
+  return json({ ok: true, items: items.length, prs, ...(others !== undefined ? { others } : {}) });
 }
 
 /** GET ?handle=<GitHub handle>: where each recent submission of that person stands (also on /a/<handle>). */
 export async function GET(req: Request) {
-  const handle = new URL(req.url).searchParams.get("handle") ?? "";
+  const params = new URL(req.url).searchParams;
+  // view=earliest&paths=<file>,...&by=<author> (1 to 200 files): for each file, the earliest open pull request still in
+  // the running (not rejected) for it from an author other than `by`, from the merger's published list (matched by its
+  // file when the merger publishes one, else by its title, the problem id, case-insensitively, in the folder its kind
+  // names when it has one: lib/earliest-pr.ts), and the time that list
+  // was taken. The batch job (tools/batch_pr.sh) keeps the merger's filing order with it: an earlier open pull request
+  // from another author goes first. Public data.
+  if (params.get("view") === "earliest") {
+    const paths = (params.get("paths") ?? "").split(",").filter(Boolean);
+    const by = (params.get("by") ?? "").toLowerCase();
+    if (paths.length === 0 || paths.length > 200 || !paths.every((x) => SUBMISSION_PATH_RE.test(x)) || !HANDLE_RE.test(by)) {
+      return json({ error: "bad_request", hint: "view=earliest&paths=<proofs|reductions|statements/...lean>,... (1 to 200)&by=<author>" }, 400);
+    }
+    const list = await getPrList();
+    if (!list) return json({ error: "submission_list_unavailable" }, 503);
+    // (lib/earliest-pr.ts: a row without its file is matched by title only in the folder its kind names, #310271)
+    const earliest = earliestOpenPrs(list.prs, paths, by);
+    return NextResponse.json({ asOf: list.at, ...(list.listedFrom ? { listedFrom: list.listedFrom } : {}), earliest },
+      { headers: { "Cache-Control": "public, s-maxage=60" } });
+  }
+  const handle = params.get("handle") ?? "";
   if (!HANDLE_RE.test(handle)) return json({ error: "bad_request", hint: "GET /api/pending?handle=<your GitHub handle>" }, 400);
+  const openRejectionsUrl = `/api/pending?handle=${handle}&view=open-rejections`;
+  if (params.get("view") === "open-rejections") {
+    const cursor = params.get("before");
+    if (cursor !== null && (!/^[1-9][0-9]*$/.test(cursor) || !Number.isSafeInteger(Number(cursor)))) {
+      return json({ error: "bad_request", hint: "before must be a positive pull request number" }, 400);
+    }
+    const list = await getPrList();
+    if (!list) return json({ error: "submission_list_unavailable" }, 503);
+    const { total, items, nextBefore } = openRejections(list, handle, cursor === null ? Infinity : Number(cursor));
+    const next = nextBefore === null ? null : `${openRejectionsUrl}&before=${nextBefore}`;
+    return NextResponse.json({
+      handle, asOf: list.at, total, next,
+      submissions: items.map((s) => ({ ...s, meaning: submissionMeaning(s) })),
+    }, { headers: { "Cache-Control": "public, s-maxage=60", "Access-Control-Allow-Origin": "*" } });
+  }
   const { list, items, now } = await submissionsOf(handle, await getProfile(handle));
   return NextResponse.json(
     {
       handle,
       asOf: list?.at ?? null,
-      queue: list ? { ...list.queue, note: "Checks start roughly in the order the pull requests were opened; waits are estimates at the pace of the last hour (perHour verdicts)." } : null,
+      openRejections: openRejectionsUrl,
+      queue: list ? { ...list.queue, note: "Checks start roughly in the order the pull requests were opened. expectedMinutes is an estimate from the last hour's verdicts, and null when that hour had fewer than 6 (too few to quote)." } : null,
       sentNow: now ? { waitingBefore: now.waiting, expectedMinutes: now.minutes } : null,
-      submissions: items.map((s) => ({ ...s, meaning: STATE_TEXT[s.state] })),
+      submissions: items.map((s) => ({ ...s, meaning: submissionMeaning(s) })),
     },
     { headers: { "Cache-Control": "public, s-maxage=60", "Access-Control-Allow-Origin": "*" } },
   );

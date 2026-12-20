@@ -1,52 +1,34 @@
 import FormalConjectures.Wikipedia.ProthPrime
 
-/-! Proth's primality criterion, using quadratic nonresidues in the forward
- direction and multiplicative order in the converse. The characteristic bound
- `2 < q` lets Mathlib exclude `-1 = 1` directly. -/
--- Original proof: @philipsaint. Characteristic simplification: @Ciphore.
+/-! Proth's criterion. Any odd prime divisor of the candidate divides a number
+of the form `b ^ (2 ^ m) + 1`, so it is one modulo `2 ^ (m + 1)`. -/
 
 theorem OMA.solution : type_of% @ProthPrime.proth_primality_criterion := by
-  rintro N ⟨k, n, hk, hn, hkn, rfl⟩
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  have hexp : k * 2 ^ (m + 1) = 2 * (k * 2 ^ m) := by rw [pow_succ]; ring
-  have ht1 : 0 < k * 2 ^ m := Nat.mul_pos hk.pos (by positivity)
-  rw [show (k * 2 ^ (m + 1) + 1 - 1) / 2 = k * 2 ^ m by rw [hexp]; omega]
+  rintro N ⟨k, _ | m, hk, _, hkn, rfl⟩
+  · omega
+  have hpow : k * 2 ^ (m + 1) = 2 * (k * 2 ^ m) := by ring
+  have hpos : 0 < k * 2 ^ m := Nat.mul_pos hk.pos (by positivity)
   generalize hN : k * 2 ^ (m + 1) + 1 = N
-  have hNodd : N = 2 * (k * 2 ^ m) + 1 := by rw [← hN, hexp]
-  constructor
-  · intro hp
-    haveI := Fact.mk hp
-    obtain ⟨a, ha⟩ := FiniteField.exists_nonsquare (F := ZMod N)
-      (by rw [ZMod.ringChar_zmod_n]; omega)
-    have ha0 : a ≠ 0 := by rintro rfl; exact ha IsSquare.zero
-    have h := ZMod.pow_div_two_eq_neg_one_or_one N ha0
-    have h' : ¬ a ^ (N / 2) = 1 := fun h1 => ha ((ZMod.euler_criterion N ha0).mpr h1)
-    rw [show N / 2 = k * 2 ^ m by omega] at h h'
-    exact ⟨a, by tauto⟩
-  · rintro ⟨a, ha⟩
-    by_contra hnp
-    have hq : N.minFac.Prime := Nat.minFac_prime (by omega)
+  have oddN : Odd N := ⟨k * 2^m, by omega⟩
+  refine ⟨fun hp => ?_, fun ⟨a, ha⟩ => ?_⟩
+  · have := Fact.mk hp
+    have hc : ringChar (ZMod N) ≠ 2 := by rw [ZMod.ringChar_zmod_n]; omega
+    obtain ⟨a, ha⟩ := quadraticChar_exists_neg_one hc
+    exact ⟨a, by simpa [ha, ZMod.card, show (N-1)/2 = N/2 by omega] using
+      (quadraticChar_eq_pow_of_char_ne_two' hc a).symm⟩
+  · by_contra hnp
+    have hq := Nat.minFac_prime (by omega : N ≠ 1)
     have hqd := Nat.minFac_dvd N
-    have hsq := Nat.minFac_sq_le_self (by omega : 0 < N) hnp
-    generalize N.minFac = q at hq hqd hsq
-    haveI := Fact.mk hq
-    have hb : (ZMod.castHom hqd (ZMod q) a) ^ (k * 2 ^ m) = -1 := by
-      simpa only [map_pow, map_neg, map_one] using congrArg (ZMod.castHom hqd (ZMod q)) ha
-    generalize ZMod.castHom hqd (ZMod q) a = b at hb
-    have hc1 : (b ^ k) ^ (2 ^ m) = -1 := by rw [← pow_mul]; exact hb
-    have hq2 : q ≠ 2 := by
-      rintro rfl
-      obtain ⟨c, hc⟩ := hqd
-      omega
-    haveI : Fact (2 < q) := ⟨by have := hq.two_le; omega⟩
-    have hord : orderOf (b ^ k) = 2 ^ (m + 1) := by
-      apply orderOf_eq_prime_pow
-      · rw [hc1]; exact ZMod.neg_one_ne_one
-      · rw [pow_succ, pow_mul, hc1]; norm_num
-    have hc0 : b ^ k ≠ 0 := by
-      rintro h
-      simp [h, zero_pow (by positivity : 2 ^ m ≠ 0)] at hc1
-    have hdvd : 2 ^ (m + 1) ∣ q - 1 := hord ▸ ZMod.orderOf_dvd_card_sub_one hc0
-    have hle : 2 ^ (m + 1) ≤ q - 1 := Nat.le_of_dvd (by have := hq.two_le; omega) hdvd
-    have h3 : (2 ^ (m + 1) + 1) ^ 2 ≤ q ^ 2 := Nat.pow_le_pow_left (by omega) 2
-    nlinarith
+    have hsq := Nat.minFac_sq_le_self (by omega) hnp
+    have : NeZero N := ⟨by omega⟩
+    have hd : N ∣ (a.val ^ k) ^ (2 ^ m) + 1 := by
+      apply (ZMod.natCast_eq_zero_iff _ _).mp
+      push_cast
+      rw [ZMod.natCast_zmod_val, ← pow_mul, show k * 2^m = (N-1)/2 by omega, ha]
+      simp
+    obtain ⟨c | c, hc⟩ := Nat.pow_pow_add_primeFactors_one_lt hq
+      (oddN.ne_two_of_dvd_nat hqd) (hqd.trans hd)
+    · exact hq.ne_one (by simpa using hc)
+    · rw [Nat.succ_mul] at hc
+      have bound : 2 ^ (m+1) + 1 ≤ N.minFac := by omega
+      nlinarith [Nat.mul_self_le_mul_self bound, Nat.mul_le_mul_right (2 ^ (m+1)) hkn.le]

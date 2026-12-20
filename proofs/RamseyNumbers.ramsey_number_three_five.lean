@@ -1,6 +1,7 @@
 import FormalConjectures.Wikipedia.RamseyNumbers
 
-/-! Shorter proof of R(3,5) = 14 via the circulant C(13; 1, 5) and degree bounds. -/
+/-! The circulant C(13; 1, 5) gives the lower bound. The upper bound uses
+the degree bounds and transports complement cliques out of the set of non-neighbors. -/
 
 open SimpleGraph Finset RamseyNumbers
 namespace OMA.Ramsey35
@@ -12,43 +13,15 @@ private def P : SimpleGraph (Fin 13) where
   symm := ⟨by decide +kernel⟩
   loopless := ⟨by decide +kernel⟩
 
-private def find (a : Fin 13 → Fin 13 → Bool) : ℕ → List (Fin 13) → Bool
-  | 0, _ => true
-  | n + 1, L => L.any fun u => find a n (L.filter fun v => decide (u < v) && a u v)
-
-private lemma find_ok (G : SimpleGraph (Fin 13)) (a : Fin 13 → Fin 13 → Bool)
-    (ha : ∀ ⦃u v⦄, G.Adj u v → a u v = true) {n : ℕ} {s : Finset (Fin 13)} {L : List (Fin 13)}
-    (hs : G.IsNClique n s) (hL : ∀ x ∈ s, x ∈ L) : find a n L = true := by
-  induction n generalizing s L with
-  | zero => rfl
-  | succ n ih =>
-    have hne : s.Nonempty := card_pos.mp (hs.card_eq ▸ Nat.succ_pos _)
-    let u := s.min' hne
-    have hu := s.min'_mem hne
-    refine List.any_eq_true.mpr ⟨u, hL u hu, ih (by simpa using hs.erase_of_mem hu) fun x hx => ?_⟩
-    obtain ⟨hne', hxs⟩ := mem_erase.mp hx
-    exact List.mem_filter.mpr ⟨hL x hxs, by
-      simp [u, lt_of_le_of_ne (s.min'_le x hxs) hne'.symm, ha (hs.isClique hu hxs hne'.symm)]⟩
-
-private def na (u v : Fin 13) : Bool := decide (u ≠ v) && !adj u v
+instance : DecidableRel P.Adj := fun _ _ => inferInstanceAs (Decidable (adj _ _ = true))
 
 private lemma lower : ¬ IsGraphRamsey 13 3 5 := fun h => h P
-  ⟨fun _ hs => by
-    have t : find adj 3 (List.finRange 13) = false := by decide +kernel
-    have := find_ok P adj (fun _ _ h => h) hs (fun _ _ => List.mem_finRange _)
-    simp_all,
-   fun _ hs => by
-    have t : find na 5 (List.finRange 13) = false := by decide +kernel
-    have := find_ok Pᶜ na (fun _ _ ⟨h1, h2⟩ => by simp [na, h1, Bool.eq_false_iff.mpr h2]) hs
-      (fun _ _ => List.mem_finRange _)
-    simp_all⟩
+  ⟨cliqueFinset_eq_empty_iff.mp (by decide +kernel), cliqueFinset_eq_empty_iff.mp (by decide +kernel)⟩
 
 private lemma dlt {n k : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
     (hG : G.CliqueFree 3) (hc : Gᶜ.CliqueFree k) (v : Fin n) : G.degree v < k := by
-  by_contra! h
-  exact hc.mono h (G.neighborFinset v) ⟨by
-    rw [G.coe_neighborFinset, G.isClique_compl]; exact G.isIndepSet_neighborSet_of_triangleFree hG v,
-    rfl⟩
+  exact lt_of_not_ge fun h => hc.mono h _
+    ⟨by simpa using G.isIndepSet_neighborSet_of_triangleFree hG v, rfl⟩
 
 private lemma nlt {n k m : ℕ} (hr : IsGraphRamsey m 3 k) (G : SimpleGraph (Fin n))
     [DecidableRel G.Adj] (hG : G.CliqueFree 3) (hc : Gᶜ.CliqueFree (k + 1)) (v : Fin n) :
@@ -58,15 +31,15 @@ private lemma nlt {n k m : ℕ} (hr : IsGraphRamsey m 3 k) (G : SimpleGraph (Fin
   have h' : m ≤ Gᶜ.degree v := by simpa [G.degree_compl] using h
   obtain ⟨f, hf⟩ := Function.Embedding.exists_of_card_le_finset (α := Fin m)
     (s := Gᶜ.neighborFinset v) (by simpa using h')
-  exact hr (G.comap f) ⟨CliqueFree.comap (Embedding.comap f G).isContained hG, fun t ht =>
-    hc (insert v (t.map f)) <| IsNClique.insert (a := v)
-      ⟨fun x hx y hy hxy => by
-        obtain ⟨i, hi, rfl⟩ := mem_map.mp hx; obtain ⟨j, hj, rfl⟩ := mem_map.mp hy
-        exact (Embedding.complEquiv (Embedding.comap f G)).map_adj_iff.mpr
-          (ht.isClique hi hj fun e => hxy (congrArg f e)),
-       (card_map _).trans ht.card_eq⟩
-      fun w hw => by
-        obtain ⟨i, _, rfl⟩ := mem_map.mp hw; exact (Gᶜ.mem_neighborFinset v _).mp (hf ⟨i, rfl⟩)⟩
+  refine hr (G.comap f) ⟨CliqueFree.comap (Embedding.comap f G).isContained hG, ?_⟩
+  intro t ht
+  refine hc _ (((ht.map (f := f)).mono ?_).insert (a := v) ?_)
+  · rw [map_le_iff_le_comap]
+    intro i j
+    simp [compl_adj, f.injective.ne_iff]
+  · intro w hw
+    rcases mem_map.mp hw with ⟨i, _, rfl⟩
+    simpa using hf ⟨i, rfl⟩
 
 private lemma r33 : IsGraphRamsey 6 3 3 := fun G ⟨hG, hc⟩ => by
   classical

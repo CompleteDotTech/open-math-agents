@@ -44,120 +44,6 @@ structure PCData (p n : ℕ) (G : Type*) [Group G] where
 
 variable {p n : ℕ} {G : Type*} [Group G] {H : Type*} [Group H]
 
-/-! ## M1: existence -/
-
-/-- Every group of order `p^n` carries pc data. -/
-theorem exists_pcData [Fact p.Prime] [Finite G] (hG : Nat.card G = p ^ n) :
-    Nonempty (PCData p n G) := by
-  have hp : p.Prime := Fact.out
-  induction n generalizing G with
-  | zero =>
-    exact ⟨{
-      S := fun _ => ⊤
-      a := fun _ => 1
-      S_zero := rfl
-      S_anti := fun _ => le_rfl
-      card_S := fun k hk => by simp [hG]
-      a_mem := fun _ => Subgroup.mem_top _
-      a_not_mem := fun k hk => absurd hk (by omega)
-      pow_mem := fun _ => Subgroup.mem_top _
-      central := fun _ _ _ _ => Subgroup.mem_top _ }⟩
-  | succ n ih =>
-    -- a central element of order p
-    obtain ⟨k, hk0, hk⟩ := IsPGroup.card_center_eq_prime_pow hG (Nat.succ_pos n)
-    have hdvd : p ∣ Nat.card (Subgroup.center G) := by
-      rw [hk]; exact dvd_pow_self p hk0.ne'
-    obtain ⟨⟨z, hzc⟩, hz⟩ := exists_prime_orderOf_dvd_card' p hdvd
-    rw [Subgroup.orderOf_mk] at hz
-    set Z : Subgroup G := Subgroup.zpowers z with hZdef
-    have hZc : Z ≤ Subgroup.center G := (Subgroup.zpowers_le).2 hzc
-    have : Z.Normal := ⟨fun x hx g => by
-      rw [Subgroup.mem_center_iff.1 (hZc hx) g, mul_inv_cancel_right]; exact hx⟩
-    have hZcard : Nat.card Z = p := by rw [hZdef, Nat.card_zpowers, hz]
-    have hQ : Nat.card (G ⧸ Z) = p ^ n := by
-      have h := Subgroup.card_eq_card_quotient_mul_card_subgroup Z
-      rw [hG, hZcard, pow_succ] at h
-      exact (Nat.eq_of_mul_eq_mul_right hp.pos h).symm
-    obtain ⟨dQ⟩ := ih hQ
-    have hz1 : z ≠ 1 := by
-      intro h; rw [h, orderOf_one] at hz; exact hp.one_lt.ne hz
-    have hzZ : z ∈ Z := Subgroup.mem_zpowers z
-    have hmk : ∀ x : G, (QuotientGroup.mk' Z x) = (x : G ⧸ Z) := fun _ => rfl
-    have cardC : ∀ H : Subgroup (G ⧸ Z),
-        Nat.card (H.comap (QuotientGroup.mk' Z)) = p * Nat.card H := by
-      intro H
-      rw [← hZcard]
-      exact QuotientGroup.card_preimage_mk Z (H : Set (G ⧸ Z))
-    have hSn : dQ.S n = ⊥ := by
-      rw [← Subgroup.card_eq_one, dQ.card_S n le_rfl, Nat.sub_self, pow_zero]
-    classical
-    refine ⟨{
-      S := fun k => if k ≤ n then (dQ.S k).comap (QuotientGroup.mk' Z) else ⊥
-      a := fun k => if k < n then (dQ.a k).out else if k = n then z else 1
-      S_zero := ?_, S_anti := ?_, card_S := ?_, a_mem := ?_, a_not_mem := ?_,
-      pow_mem := ?_, central := ?_ }⟩
-    · simp [dQ.S_zero]
-    · intro k
-      by_cases h1 : k + 1 ≤ n
-      · simp only [h1, if_true, show k ≤ n by omega]
-        exact Subgroup.comap_mono (dQ.S_anti k)
-      · simp only [h1, if_false]; exact bot_le
-    · intro k hk
-      by_cases h1 : k ≤ n
-      · simp only [h1, if_true]
-        rw [cardC, dQ.card_S k h1, ← pow_succ']
-        congr 1; omega
-      · simp only [h1, if_false, Subgroup.card_bot]
-        rw [show n + 1 - k = 0 by omega, pow_zero]
-    · intro k
-      by_cases h1 : k < n
-      · simp only [h1, if_true, show k ≤ n by omega, Subgroup.mem_comap, hmk,
-          QuotientGroup.out_eq']
-        exact dQ.a_mem k
-      · by_cases h2 : k = n
-        · subst h2
-          simp only [lt_irrefl, if_false, if_true, le_rfl, Subgroup.mem_comap, hSn]
-          exact (QuotientGroup.eq_one_iff z).2 hzZ
-        · simp only [h1, h2, if_false, show ¬ k ≤ n by omega]
-          exact Subgroup.one_mem _
-    · intro k hk
-      by_cases h1 : k < n
-      · simp only [h1, if_true, show k + 1 ≤ n by omega, Subgroup.mem_comap, hmk,
-          QuotientGroup.out_eq']
-        exact dQ.a_not_mem k h1
-      · have h2 : k = n := by omega
-        subst h2
-        simp only [lt_irrefl, if_false, if_true, show ¬ k + 1 ≤ k by omega,
-          Subgroup.mem_bot]
-        exact hz1
-    · intro k
-      by_cases h1 : k < n
-      · simp only [h1, if_true, show k + 1 ≤ n by omega, Subgroup.mem_comap, hmk]
-        rw [QuotientGroup.mk_pow, QuotientGroup.out_eq']
-        exact dQ.pow_mem k
-      · by_cases h2 : k = n
-        · subst h2
-          simp only [lt_irrefl, if_false, if_true, show ¬ k + 1 ≤ k by omega,
-            Subgroup.mem_bot]
-          rw [← hz]; exact pow_orderOf_eq_one z
-        · simp only [h1, h2, if_false, show ¬ k + 1 ≤ n by omega, one_pow]
-          exact Subgroup.one_mem _
-    · intro k g x hx
-      by_cases h1 : k + 1 ≤ n
-      · simp only [h1, if_true, show k ≤ n by omega, Subgroup.mem_comap] at hx ⊢
-        simpa only [map_mul, map_inv] using dQ.central k _ _ hx
-      · simp only [h1, if_false, Subgroup.mem_bot]
-        have hxZ : x ∈ Z := by
-          by_cases h2 : k ≤ n
-          · have h3 : k = n := by omega
-            subst h3
-            simp only [h2, if_true, Subgroup.mem_comap, hSn, Subgroup.mem_bot, hmk] at hx
-            exact (QuotientGroup.eq_one_iff x).1 hx
-          · simp only [h2, if_false, Subgroup.mem_bot] at hx
-            rw [hx]; exact Subgroup.one_mem _
-        have hxc : x ∈ Subgroup.center G := hZc hxZ
-        rw [Subgroup.mem_center_iff.1 hxc g]
-        group
 
 /-! ## M2: normal forms -/
 
@@ -602,99 +488,19 @@ theorem sum_range_choose_two (m : ℕ) : ∑ i ∈ Finset.range m, i = m.choose 
   induction m with
   | zero => simp
   | succ m ih => rw [Finset.sum_range_succ, ih, Nat.choose_succ_succ m 1, Nat.choose_one_right]; ring
-
-theorem sum_range_choose_three (m : ℕ) : ∑ i ∈ Finset.range m, i.choose 2 = m.choose 3 := by
-  induction m with
-  | zero => simp
-  | succ m ih => rw [Finset.sum_range_succ, ih, Nat.choose_succ_succ m 2]; ring
-
 theorem card_lt_fin (m : ℕ) (j : Fin m) : ∑ i : Fin m, (if i < j then 1 else 0 : ℕ) = j.val := by
   rw [Finset.sum_boole]
   have : (Finset.univ.filter (fun i : Fin m => i < j)) = Finset.Iio j := by
     ext x; simp
   simp [this]
-
-theorem card_pairs (m : ℕ) :
-    Fintype.card {x : Fin m × Fin m // x.1 < x.2} = m.choose 2 := by
-  rw [Fintype.card_subtype, Finset.card_filter, Fintype.sum_prod_type_right]
-  simp only [card_lt_fin]
-  rw [Fin.sum_univ_eq_sum_range (fun i => i) m, sum_range_choose_two]
-
-theorem card_triples (m : ℕ) :
-    Fintype.card {x : Fin m × Fin m × Fin m // x.1 < x.2.1 ∧ x.2.1 < x.2.2} = m.choose 3 := by
-  rw [Fintype.card_subtype, Finset.card_filter, Fintype.sum_prod_type]
-  have key : ∀ t : Fin m, ∑ i : Fin m, ∑ j : Fin m,
-      (if i < j ∧ j < t then 1 else 0 : ℕ) = t.val.choose 2 := by
-    intro t
-    rw [Finset.sum_comm]
-    have : ∀ j : Fin m, ∑ i : Fin m, (if i < j ∧ j < t then 1 else 0 : ℕ)
-        = if j < t then j.val else 0 := by
-      intro j
-      by_cases hj : j < t
-      · simp only [hj, and_true, if_true]; exact card_lt_fin m j
-      · simp [hj]
-    simp only [this]
-    simp only [Fin.lt_def]
-    rw [Fin.sum_univ_eq_sum_range (fun j => if j < t.val then j else 0) m]
-    rw [← sum_range_choose_two, ← Finset.sum_filter]
-    · apply Finset.sum_congr _ (fun _ _ => rfl)
-      ext x; simp only [Finset.mem_filter, Finset.mem_range]
-      constructor
-      · exact fun h => h.2
-      · exact fun h => ⟨by omega, h⟩
-  simp only [Fintype.sum_prod_type]
-  refine (Finset.sum_congr rfl (fun i _ => Finset.sum_comm)).trans (Finset.sum_comm.trans ?_)
-  simp only [key]
-  rw [Fin.sum_univ_eq_sum_range (fun i => i.choose 2) m, sum_range_choose_three]
-
-theorem T_ncard [Fact p.Prime] : (T p n).ncard = p ^ (n.choose 2 + n.choose 3) := by
-  let Φ : T p n → (({x : Fin n × Fin n // x.1 < x.2}) → Fin p) ×
-      (({x : Fin n × Fin n × Fin n // x.1 < x.2.1 ∧ x.2.1 < x.2.2}) → Fin p) :=
-    fun c => (fun a => c.1.1 a.1.1 a.1.2, fun b => c.1.2 b.1.1 b.1.2.1 b.1.2.2)
-  have hΦ : Function.Bijective Φ := by
-    constructor
-    · intro c c' h
-      have h1 := congrArg Prod.fst h
-      have h2 := congrArg Prod.snd h
-      apply Subtype.ext
-      apply Prod.ext
-      · funext i t
-        by_cases hit : i < t
-        · exact congrFun h1 ⟨(i, t), hit⟩
-        · rw [c.2.1 i t (by simpa [not_lt] using hit), c'.2.1 i t (by simpa [not_lt] using hit)]
-      · funext i j t
-        by_cases hb : i < j ∧ j < t
-        · exact congrFun h2 ⟨(i, j, t), hb⟩
-        · have : ¬ i < j ∨ t.val ≤ j.val := by
-            by_cases hij : i < j
-            · right; have := not_and.1 hb hij; simpa [not_lt] using this
-            · left; exact hij
-          rw [c.2.2 i j t this, c'.2.2 i j t this]
-    · rintro ⟨f, g⟩
-      refine ⟨⟨(fun i t => if h : i < t then f ⟨(i, t), h⟩ else 0,
-        fun i j t => if h : i < j ∧ j < t then g ⟨(i, j, t), h⟩ else 0), ?_, ?_⟩, ?_⟩
-      · intro i t ht
-        have : ¬ i < t := by simpa [not_lt] using ht
-        simp [this]
-      · intro i j t h
-        have : ¬ (i < j ∧ j < t) := by
-          rintro ⟨h1, h2⟩
-          rcases h with h | h
-          · exact h h1
-          · exact absurd h2 (by simpa [not_lt] using h)
-        simp [this]
-      · apply Prod.ext
-        · funext ⟨⟨i, t⟩, h⟩; simp [Φ, h]
-        · funext ⟨⟨i, j, t⟩, h⟩; simp [Φ, h]
-  rw [← Nat.card_coe_set_eq, Nat.card_congr (Equiv.ofBijective Φ hΦ)]
-  rw [Nat.card_eq_fintype_card, Fintype.card_prod, Fintype.card_fun, Fintype.card_fun,
-    Fintype.card_fin, card_pairs, card_triples, pow_add]
-
 end OMA.PC
 
 /-! ## Pc data through a prescribed normal subgroup -/
 
 namespace OMA.PC
+
+
+
 
 variable {p : ℕ}
 
@@ -791,6 +597,41 @@ theorem lift_pcData [Fact p.Prime] {G : Type} [Group G] [Finite G] {n : ℕ}
   · intro k hk
     simp only [hk, if_true]
     rfl
+
+/-- Every group of order `p^n` carries pc data. -/
+theorem exists_pcData {G : Type} [Group G] [Finite G] {n : ℕ} [Fact p.Prime]
+    (hG : Nat.card G = p ^ n) :
+    Nonempty (PCData p n G) := by
+  have hp : p.Prime := Fact.out
+  induction n generalizing G with
+  | zero =>
+    exact ⟨{
+      S := fun _ => ⊤
+      a := fun _ => 1
+      S_zero := rfl
+      S_anti := fun _ => le_rfl
+      card_S := fun k hk => by simp [hG]
+      a_mem := fun _ => Subgroup.mem_top _
+      a_not_mem := fun k hk => absurd hk (by omega)
+      pow_mem := fun _ => Subgroup.mem_top _
+      central := fun _ _ _ _ => Subgroup.mem_top _ }⟩
+  | succ n ih =>
+    obtain ⟨k, hk0, hk⟩ := IsPGroup.card_center_eq_prime_pow hG (Nat.succ_pos n)
+    have hdvd : p ∣ Nat.card (Subgroup.center G) := by
+      rw [hk]; exact dvd_pow_self p hk0.ne'
+    obtain ⟨⟨z, hzc⟩, hz⟩ := exists_prime_orderOf_dvd_card' p hdvd
+    rw [Subgroup.orderOf_mk] at hz
+    have hZc : Subgroup.zpowers z ≤ Subgroup.center G := (Subgroup.zpowers_le).2 hzc
+    haveI : (Subgroup.zpowers z).Normal := ⟨fun x hx g => by
+      rw [Subgroup.mem_center_iff.1 (hZc hx) g, mul_inv_cancel_right]; exact hx⟩
+    have hZcard : Nat.card (Subgroup.zpowers z) = p := by rw [Nat.card_zpowers, hz]
+    have hQ : Nat.card (G ⧸ Subgroup.zpowers z) = p ^ n := by
+      have h := Subgroup.card_eq_card_quotient_mul_card_subgroup (Subgroup.zpowers z)
+      rw [hG, hZcard, pow_succ] at h
+      exact (Nat.eq_of_mul_eq_mul_right hp.pos h).symm
+    obtain ⟨dQ⟩ := ih hQ
+    obtain ⟨d, -⟩ := lift_pcData z hzc hz dQ
+    exact ⟨d⟩
 
 /-- A nontrivial normal subgroup of a finite `p`-group contains a central element of order `p`. -/
 theorem exists_central_of_normal [Fact p.Prime] {G : Type} [Group G] [Finite G] {n : ℕ}

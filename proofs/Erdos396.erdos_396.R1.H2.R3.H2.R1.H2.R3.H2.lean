@@ -1,33 +1,13 @@
 import OMAReductions.R_Erdos396_erdos_396_R1_H2_R3_H2_R1_H2_R3
-import Mathlib
 
-namespace OMA.Fable
+open Finset
 
-theorem term_eq (q n : ℕ) (hq : 0 < q) :
-    (2 * n) / q - 2 * (n / q) = (2 * (n % q)) / q := by
-  have h0 := Nat.div_add_mod n q
-  have h1 : q * (2 * (n / q)) = 2 * (q * (n / q)) := by ring
-  have h : 2 * n = q * (2 * (n / q)) + 2 * (n % q) := by omega
-  have h2 : (2 * n) / q = 2 * (n / q) + (2 * (n % q)) / q := by
-    rw [h, Nat.mul_add_div hq]
-  rw [h2, Nat.add_sub_cancel_left]
-
-theorem sum_le (s : Finset ℕ) (p n : ℕ) (hp : 0 < p)
-    [DecidablePred fun j => p ^ j ≤ 2 * (n % p ^ j)] :
-    ∑ j ∈ s, ((2 * n) / p ^ j - 2 * (n / p ^ j)) ≤
-      (s.filter (fun j => p ^ j ≤ 2 * (n % p ^ j))).card := by
-  rw [Finset.card_filter]
-  refine Finset.sum_le_sum (fun j _ => ?_)
-  have hq : 0 < p ^ j := Nat.pow_pos hp
-  rw [term_eq (p ^ j) n hq]
-  have hr : n % p ^ j < p ^ j := Nat.mod_lt n hq
-  split_ifs with hle
-  · have h3 : (2 * (n % p ^ j)) / p ^ j < 2 := (Nat.div_lt_iff_lt_mul hq).mpr (by omega)
-    omega
-  · exact Nat.le_of_eq (Nat.div_eq_of_lt (by omega))
-
-end OMA.Fable
-
+/-- At each place, the quotient difference is the indicator of a carry. -/
 theorem OMA.solution : OMA.R_Erdos396_erdos_396_R1_H2_R3_H2_R1_H2_R3.H2 := by
   intro p n hp
-  exact OMA.Fable.sum_le _ p n hp.pos
+  have carry (j : ℕ) :
+      (2 * n) / p ^ j - 2 * (n / p ^ j) =
+        if p ^ j ≤ 2 * (n % p ^ j) then 1 else 0 := by
+    simp only [two_mul, Nat.add_div (pow_pos hp.pos j), Nat.add_sub_cancel_left]
+  rw [Finset.card_eq_sum_ones, Finset.sum_filter]
+  exact Finset.sum_le_sum (fun j _ => (carry j).le)

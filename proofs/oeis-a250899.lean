@@ -87,89 +87,7 @@ theorem Hs (m : ℕ) :
     H (m + 1) w = H m s + H m w ∧
     H (m + 1) x = H m r + H m s + H m t + H m v + H m x ∧
     H (m + 1) y = H m q + H m r + H m s + H m u + H m v + H m y := by
-  have k0 : ok q q := by decide
-  have k1 : ok q r := by decide
-  have k2 : ok q s := by decide
-  have k3 : ¬ ok q t := by decide
-  have k4 : ok q u := by decide
-  have k5 : ok q v := by decide
-  have k6 : ¬ ok q w := by decide
-  have k7 : ¬ ok q x := by decide
-  have k8 : ok q y := by decide
-  have k9 : ¬ ok r q := by decide
-  have k10 : ok r r := by decide
-  have k11 : ok r s := by decide
-  have k12 : ¬ ok r t := by decide
-  have k13 : ¬ ok r u := by decide
-  have k14 : ok r v := by decide
-  have k15 : ¬ ok r w := by decide
-  have k16 : ¬ ok r x := by decide
-  have k17 : ¬ ok r y := by decide
-  have k18 : ¬ ok s q := by decide
-  have k19 : ¬ ok s r := by decide
-  have k20 : ok s s := by decide
-  have k21 : ¬ ok s t := by decide
-  have k22 : ¬ ok s u := by decide
-  have k23 : ¬ ok s v := by decide
-  have k24 : ¬ ok s w := by decide
-  have k25 : ¬ ok s x := by decide
-  have k26 : ¬ ok s y := by decide
-  have k27 : ¬ ok t q := by decide
-  have k28 : ok t r := by decide
-  have k29 : ok t s := by decide
-  have k30 : ok t t := by decide
-  have k31 : ¬ ok t u := by decide
-  have k32 : ok t v := by decide
-  have k33 : ¬ ok t w := by decide
-  have k34 : ok t x := by decide
-  have k35 : ¬ ok t y := by decide
-  have k36 : ok u q := by decide
-  have k37 : ok u r := by decide
-  have k38 : ok u s := by decide
-  have k39 : ¬ ok u t := by decide
-  have k40 : ok u u := by decide
-  have k41 : ok u v := by decide
-  have k42 : ¬ ok u w := by decide
-  have k43 : ¬ ok u x := by decide
-  have k44 : ok u y := by decide
-  have k45 : ¬ ok v q := by decide
-  have k46 : ok v r := by decide
-  have k47 : ok v s := by decide
-  have k48 : ¬ ok v t := by decide
-  have k49 : ¬ ok v u := by decide
-  have k50 : ok v v := by decide
-  have k51 : ¬ ok v w := by decide
-  have k52 : ¬ ok v x := by decide
-  have k53 : ¬ ok v y := by decide
-  have k54 : ¬ ok w q := by decide
-  have k55 : ¬ ok w r := by decide
-  have k56 : ok w s := by decide
-  have k57 : ¬ ok w t := by decide
-  have k58 : ¬ ok w u := by decide
-  have k59 : ¬ ok w v := by decide
-  have k60 : ok w w := by decide
-  have k61 : ¬ ok w x := by decide
-  have k62 : ¬ ok w y := by decide
-  have k63 : ¬ ok x q := by decide
-  have k64 : ok x r := by decide
-  have k65 : ok x s := by decide
-  have k66 : ok x t := by decide
-  have k67 : ¬ ok x u := by decide
-  have k68 : ok x v := by decide
-  have k69 : ¬ ok x w := by decide
-  have k70 : ok x x := by decide
-  have k71 : ¬ ok x y := by decide
-  have k72 : ok y q := by decide
-  have k73 : ok y r := by decide
-  have k74 : ok y s := by decide
-  have k75 : ¬ ok y t := by decide
-  have k76 : ok y u := by decide
-  have k77 : ok y v := by decide
-  have k78 : ¬ ok y w := by decide
-  have k79 : ¬ ok y x := by decide
-  have k80 : ok y y := by decide
-  simp only [H_succ, sumC, k0, k1, k2, k3, k4, k5, k6, k7, k8, k9, k10, k11, k12, k13, k14, k15, k16, k17, k18, k19, k20, k21, k22, k23, k24, k25, k26, k27, k28, k29, k30, k31, k32, k33, k34, k35, k36, k37, k38, k39, k40, k41, k42, k43, k44, k45, k46, k47, k48, k49, k50, k51, k52, k53, k54, k55, k56, k57, k58, k59, k60, k61, k62, k63, k64, k65, k66, k67, k68, k69, k70, k71, k72, k73, k74, k75, k76, k77, k78, k79, k80, if_true, if_false, add_zero, zero_add]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> trivial
+  simp [H_succ, sumC, ok, CellOK]
 
 theorem Hf (m : ℕ) :
     (H m q : ℚ) = (1 / 2 : ℚ) + (-4 : ℚ) * (2 : ℚ) ^ m + (9 / 2 : ℚ) * (3 : ℚ) ^ m ∧
@@ -205,31 +123,22 @@ theorem aval (n : ℕ) : (a n : ℚ) = (7 - 2 ^ (4 + n) + 3 ^ (3 + n) + (2 + 2 ^
 end P250899
 
 open P250899 in
+open PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a250899.main := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro n hn
-    obtain ⟨k, rfl⟩ : ∃ k, n = k + 6 := ⟨n - 6, by omega⟩
-    rw [show k + 6 - 1 = k + 5 by omega, show k + 6 - 2 = k + 4 by omega, show k + 6 - 3 = k + 3 by omega, show k + 6 - 4 = k + 2 by omega, show k + 6 - 5 = k + 1 by omega]
-    apply Int.cast_injective (α := ℚ)
-    push_cast
-    simp only [aval]
+  refine ⟨fun n hn => ?_, ?_, fun n _ => aval n⟩
+  · obtain ⟨k, rfl⟩ : ∃ k, n = k + 6 := ⟨n - 6, by omega⟩
+    qify
+    simp only [Nat.reduceSubDiff, aval]
     push_cast
     ring
-  · have hm : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * ((1 - PowerSeries.X) ^ 2 * (1 - 2 * PowerSeries.X) ^ 2 * (1 - 3 * PowerSeries.X)) = PowerSeries.X * (37 - 206 * PowerSeries.X + 407 * PowerSeries.X ^ 2 - 348 * PowerSeries.X ^ 3 + 108 * PowerSeries.X ^ 4) := by
-      have hq : ∀ F : PowerSeries ℚ, F * ((1 - PowerSeries.X) ^ 2 * (1 - 2 * PowerSeries.X) ^ 2 * (1 - 3 * PowerSeries.X)) = F - C (9 : ℚ) * (F * X ^ 1) + C (31 : ℚ) * (F * X ^ 2) - C (51 : ℚ) * (F * X ^ 3) + C (40 : ℚ) * (F * X ^ 4) - C (12 : ℚ) * (F * X ^ 5) := by
-        intro F; simp only [map_ofNat, map_one, pow_one, map_neg]; ring
-      have hr : (PowerSeries.X * (37 - 206 * PowerSeries.X + 407 * PowerSeries.X ^ 2 - 348 * PowerSeries.X ^ 3 + 108 * PowerSeries.X ^ 4) : PowerSeries ℚ) = C (37 : ℚ) * X ^ 1 - C (206 : ℚ) * X ^ 2 + C (407 : ℚ) * X ^ 3 - C (348 : ℚ) * X ^ 4 + C (108 : ℚ) * X ^ 5 := by
-        simp only [map_ofNat, map_one, pow_one, map_neg]; ring
-      rw [hq, hr]
-      ext n
-      simp only [map_add, map_sub, map_neg, coeff_mul_X_pow', coeff_C_mul, coeff_mk, coeff_C, coeff_X_pow, coeff_one]
-      by_cases hn : n < 6
-      · interval_cases n <;> simp [aval] <;> norm_num
-      · obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
-        simp only [show m + 6 - 1 = m + 5 by omega, show m + 6 - 2 = m + 4 by omega, show m + 6 - 3 = m + 3 by omega, show m + 6 - 4 = m + 2 by omega, show m + 6 - 5 = m + 1 by omega, show 1 ≤ m + 6 by omega, show 2 ≤ m + 6 by omega, show 3 ≤ m + 6 by omega, show 4 ≤ m + 6 by omega, show 5 ≤ m + 6 by omega, show m + 6 ≠ 0 by omega, show m + 6 ≠ 1 by omega, show m + 6 ≠ 2 by omega, show m + 6 ≠ 3 by omega, show m + 6 ≠ 4 by omega, show m + 6 ≠ 5 by omega, show m + 6 ≠ 0 by omega, show m + 5 ≠ 0 by omega, show m + 4 ≠ 0 by omega, show m + 3 ≠ 0 by omega, show m + 2 ≠ 0 by omega, show m + 1 ≠ 0 by omega, if_true, if_false, aval]
-        push_cast
-        ring
-    have hd : constantCoeff ((1 - PowerSeries.X) ^ 2 * (1 - 2 * PowerSeries.X) ^ 2 * (1 - 3 * PowerSeries.X) : PowerSeries ℚ) ≠ 0 := by simp
-    rw [G, ← hm, mul_assoc, PowerSeries.mul_inv_cancel _ hd, mul_one]
-  · intro n _
-    rw [aval]
+  · rw [G, eq_mul_inv_iff_mul_eq (by simp), show ((1 - X) ^ 2 * (1 - 2 * X) ^ 2 * (1 - 3 * X) : ℚ⟦X⟧) = 1 - 9 * X ^ 1 + 31 * X ^ 2 - 51 * X ^ 3 + 40 * X ^ 4 - 12 * X ^ 5 by ring,
+      show (X * (37 - 206 * X + 407 * X ^ 2 - 348 * X ^ 3 + 108 * X ^ 4) : ℚ⟦X⟧) = 37 * X ^ 1 - 206 * X ^ 2 + 407 * X ^ 3 - 348 * X ^ 4 + 108 * X ^ 5 by ring]
+    ext n
+    simp only [mul_sub, mul_add, mul_one, ← map_ofNat (C (R := ℚ)), map_add, map_sub, coeff_C_mul,
+      mul_left_comm _ (C _), coeff_mul_X_pow', coeff_X_pow, coeff_C, coeff_one, coeff_mk]
+    rcases Nat.lt_or_ge n 6 with hn | hn
+    · interval_cases n <;> simp [aval] <;> norm_num
+    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
+      simp (disch := omega) only [Nat.reduceSubDiff, if_pos, if_neg, aval]
+      push_cast
+      ring

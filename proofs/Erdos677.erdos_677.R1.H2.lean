@@ -37,41 +37,10 @@ theorem primePower_dvd_interval {n k p e : ℕ} (hp : p.Prime) (hk : 0 < k) :
   have hs : (Ioc n (n + k)).Nonempty := ⟨n + k, mem_Ioc.mpr ⟨by omega, le_rfl⟩⟩
   simpa [lcmInterval, and_assoc] using primePower_dvd_finset (e := e) hp hs
 
-/-- A comparison between two integer quotients detects a multiple in an interval. -/
-theorem contains_multiple_iff {n k q : ℕ} (hq : 0 < q) :
-    (∃ x, n < x ∧ x ≤ n + k ∧ q ∣ x) ↔ n / q < (n + k) / q := by
-  constructor
-  · rintro ⟨x, hx, hx', hqx⟩
-    apply lt_of_lt_of_le _ (Nat.div_le_div_right hx')
-    exact (Nat.div_lt_iff_lt_mul hq).mpr (by rwa [Nat.div_mul_cancel hqx])
-  · intro h
-    exact ⟨(n + k) / q * q, (Nat.div_lt_iff_lt_mul hq).mp h,
-      Nat.div_mul_le_self _ _, dvd_mul_left ..⟩
-
-/-- The exact prime-power filter for blocks of a common positive length. -/
-theorem equal_iff_primePower_hits {m n k : ℕ} (hk : 0 < k) :
-    lcmInterval m k = lcmInterval n k ↔ ∀ p e : ℕ, p.Prime →
-      (m / p ^ e < (m + k) / p ^ e ↔ n / p ^ e < (n + k) / p ^ e) := by
-  have hit (a p e : ℕ) (hp : p.Prime) :
-      p ^ e ∣ lcmInterval a k ↔ a / p ^ e < (a + k) / p ^ e :=
-    (primePower_dvd_interval hp hk).trans (contains_multiple_iff (pow_pos hp.pos e))
-  constructor
-  · intro h p e hp
-    rw [← hit m p e hp, ← hit n p e hp, h]
-  · intro h
-    apply Nat.dvd_antisymm
-    · apply (Nat.dvd_iff_prime_pow_dvd_dvd ..).mpr
-      exact fun p e hp hd => (hit n p e hp).mpr ((h p e hp).mp ((hit m p e hp).mp hd))
-    · apply (Nat.dvd_iff_prime_pow_dvd_dvd ..).mpr
-      exact fun p e hp hd => (hit m p e hp).mpr ((h p e hp).mpr ((hit n p e hp).mp hd))
-
 /-- Appending one integer to a block takes the LCM with that integer. -/
 theorem lcmInterval_extend (n k : ℕ) :
     lcmInterval n (k + 1) = (lcmInterval n k).lcm (n + k + 1) := by
-  have hset : Ioc n (n + (k + 1)) = insert (n + k + 1) (Ioc n (n + k)) := by
-    ext x
-    simp only [mem_insert, mem_Ioc]
-    omega
+  have hset : Ioc n (n + (k + 1)) = insert (n + k + 1) (Ioc n (n + k)) := by grind
   simp only [lcmInterval, hset, Finset.lcm_insert, lcm_eq_nat_lcm, id_eq]
   exact Nat.lcm_comm ..
 
@@ -105,55 +74,6 @@ theorem lcmInterval_mul_gcd_product (n k : ℕ) :
     rw [prod_range_succ, prod_range_succ, mul_left_comm, lcmInterval_extend,
       ← gcd_next_eq_offset_gcd, Nat.lcm_mul_gcd, ← mul_assoc,
       mul_comm _ (lcmInterval n k), ih]
-
-/-- Product of the five entries in a block. -/
-def fiveBlockProduct (n : ℕ) := (n+1)*(n+2)*(n+3)*(n+4)*(n+5)
-
-/-- Repeated factors in the product of five consecutive entries. -/
-def fiveDefect (n : ℕ) := (Nat.gcd 2 (n+3)) * (Nat.gcd 6 (n+4)) * (Nat.gcd 12 (n+5))
-
-theorem lcmInterval_five_mul_defect (n : ℕ) :
-    lcmInterval n 5 * fiveDefect n = fiveBlockProduct n := by
-  have h := lcmInterval_mul_gcd_product n 5
-  simp only [prod_range_succ, prod_range_zero, Nat.one_mul, Nat.add_zero] at h
-  change _ * (Nat.gcd 1 _ * Nat.gcd 1 _ * Nat.gcd 2 _ * Nat.gcd 6 _ * Nat.gcd 12 _) = _ at h
-  simpa only [fiveDefect, fiveBlockProduct, Nat.gcd_one_left, Nat.one_mul] using h
-
-theorem fiveDefect_mod_twelve (n : ℕ) : fiveDefect (n % 12) = fiveDefect n := by
-  have common (d j : ℕ) (hd : d ∣ 12) :
-      Nat.gcd d (n % 12 + j) = Nat.gcd d (n+j) := by
-    simpa only [Nat.gcd_comm d] using (((Nat.mod_modEq n 12).of_dvd hd).add_right j).gcd_eq
-  simp only [fiveDefect, common 2 3 (by decide), common 6 4 (by decide), common 12 5 (by decide)]
-
-/-- To check a condition on two defects, it suffices to check starts modulo twelve. -/
-theorem of_five_defect_residues {P : ℕ → ℕ → Prop}
-    (table : ∀ i j : Fin 12, P (fiveDefect i) (fiveDefect j)) (n m : ℕ) :
-    P (fiveDefect n) (fiveDefect m) := by
-  simpa only [Fin.val_ofNat, fiveDefect_mod_twelve] using
-    table (Fin.ofNat 12 n) (Fin.ofNat 12 m)
-
-/-- Defects at starts 0 through 11, in order. -/
-theorem fiveDefect_residue_table :
-    (List.range 12).map fiveDefect = [2,12,6,8,6,12,2,24,6,4,6,24] := by decide
-
-/-- A collision requires the repeated factors in the later product to increase. -/
-theorem lcmInterval_five_strict_of_defect_le {n m : ℕ} (hnm : n < m)
-    (hd : fiveDefect m ≤ fiveDefect n) : lcmInterval n 5 < lcmInterval m 5 := by
-  have hp : fiveBlockProduct n < fiveBlockProduct m := by
-    unfold fiveBlockProduct
-    repeat first | apply Nat.mul_lt_mul_of_lt_of_lt | omega
-  by_contra! h
-  exact hp.not_ge (by simpa only [lcmInterval_five_mul_defect] using Nat.mul_le_mul h hd)
-
-theorem lcmInterval_five_strict_of_mod_eq {n m : ℕ} (hnm : n < m) (hmod : n % 12 = m % 12) :
-    lcmInterval n 5 < lcmInterval m 5 := by
-  apply lcmInterval_five_strict_of_defect_le hnm
-  rw [← fiveDefect_mod_twelve n, ← fiveDefect_mod_twelve m, hmod]
-
-/-- Number of ordered residue pairs to which the strict-increase criterion applies. -/
-theorem five_ordered_residue_count :
-    (((range 12) ×ˢ (range 12)).filter
-      (fun nm => fiveDefect nm.2 ≤ fiveDefect nm.1)).card = 87 := by decide
 
 end OMALab677
 
@@ -253,7 +173,7 @@ def eps : Zcbrt2ˣ := ⟨⟨-1, 1, 0⟩, ⟨1, 1, 1⟩, by decide, by decide⟩
 
 theorem norm_eps_zpow (k : ℤ) : norm ((eps ^ k : Zcbrt2ˣ) : Zcbrt2) = 1 := by
   have h : Units.map normHom eps = 1 := by ext; decide
-  have h2 : Units.map normHom (eps ^ k) = 1 := by rw [map_zpow, h, one_zpow]
+  have h2 : Units.map normHom (eps ^ k) = 1 := by simp_all
   exact congrArg Units.val h2
 
 /-- A norm-one triple whose real value lies in `[1, 1 + t + t²)` is `(1, 0, 0)`.
@@ -263,96 +183,58 @@ theorem eq_one_of_fundamental (t : ℝ) (ht : t ^ 3 = 2) (a b c : ℤ)
     (h1 : (1 : ℝ) ≤ a + b * t + c * t ^ 2)
     (h2 : (a : ℝ) + b * t + c * t ^ 2 < 1 + t + t ^ 2) :
     a = 1 ∧ b = 0 ∧ c = 0 := by
-  have htpos : 0 < t := by
-    by_contra h
-    push Not at h
-    have : t ^ 3 ≤ 0 := by
-      have : t ^ 3 = t * t ^ 2 := by ring
-      rw [this]; exact mul_nonpos_of_nonpos_of_nonneg h (sq_nonneg t)
-    linarith
-  have hlo : (5 / 4 : ℝ) < t := by
-    by_contra h
-    push Not at h
-    have : t ^ 3 ≤ (5 / 4 : ℝ) ^ 3 := pow_le_pow_left₀ htpos.le h 3
-    norm_num at this; linarith
-  have hhi : t < (63 / 50 : ℝ) := by
-    by_contra h
-    push Not at h
-    have : (63 / 50 : ℝ) ^ 3 ≤ t ^ 3 := pow_le_pow_left₀ (by norm_num) h 3
-    norm_num at this; linarith
+  have htpos : 0 < t := by nlinarith
+  have hhi : t < (63 / 50 : ℝ) := by nlinarith
   set u : ℝ := a + b * t + c * t ^ 2 with hu
   have hNr : ((a : ℝ) ^ 3 + 2 * b ^ 3 + 4 * c ^ 3 - 6 * a * b * c) = 1 := by exact_mod_cast hN
   -- Twice the norm is the real value times a sum of three squares.
   have hfac : 2 * ((a : ℝ) ^ 3 + 2 * b ^ 3 + 4 * c ^ 3 - 6 * a * b * c) =
       u * ((a - b * t) ^ 2 + (b * t - c * t ^ 2) ^ 2 + (c * t ^ 2 - a) ^ 2) := by
-    have h6 : t ^ 6 = 4 := by
-      have : t ^ 6 = (t ^ 3) ^ 2 := by ring
-      rw [this, ht]; norm_num
+    have h6 : t ^ 6 = 4 := by grind
     simp only [hu]
     ring_nf
     rw [h6, ht]
     ring
   set S : ℝ := (a - b * t) ^ 2 + (b * t - c * t ^ 2) ^ 2 + (c * t ^ 2 - a) ^ 2 with hS
-  have hS2 : u * S = 2 := by rw [← hfac, hNr]; norm_num
-  have hSnn : 0 ≤ S := by positivity
-  have hSle : S ≤ 2 := by nlinarith
   -- Any two of the three terms differ by at most two.
-  have hA : ((a - b * t) - (c * t ^ 2 - a)) ^ 2 ≤ 4 := by
-    nlinarith [sq_nonneg ((a - b * t) + (c * t ^ 2 - a)), sq_nonneg (b * t - c * t ^ 2)]
-  have hB : ((b * t - c * t ^ 2) - (a - b * t)) ^ 2 ≤ 4 := by
-    nlinarith [sq_nonneg ((a - b * t) + (b * t - c * t ^ 2)), sq_nonneg (c * t ^ 2 - a)]
-  have hC : ((c * t ^ 2 - a) - (b * t - c * t ^ 2)) ^ 2 ≤ 4 := by
-    nlinarith [sq_nonneg ((c * t ^ 2 - a) + (b * t - c * t ^ 2)), sq_nonneg (a - b * t)]
+  have hA : ((a - b * t) - (c * t ^ 2 - a)) ^ 2 ≤ 4 := by nlinarith
+  have hB : ((b * t - c * t ^ 2) - (a - b * t)) ^ 2 ≤ 4 := by nlinarith
   have hA' : -2 ≤ (a - b * t) - (c * t ^ 2 - a) ∧ (a - b * t) - (c * t ^ 2 - a) ≤ 2 :=
     abs_le_of_sq_le_sq' (by norm_num; linarith) (by norm_num)
   have hB' : -2 ≤ (b * t - c * t ^ 2) - (a - b * t) ∧ (b * t - c * t ^ 2) - (a - b * t) ≤ 2 :=
     abs_le_of_sq_le_sq' (by norm_num; linarith) (by norm_num)
-  have hC' : -2 ≤ (c * t ^ 2 - a) - (b * t - c * t ^ 2) ∧
-      (c * t ^ 2 - a) - (b * t - c * t ^ 2) ≤ 2 :=
-    abs_le_of_sq_le_sq' (by norm_num; linarith) (by norm_num)
-  have ht2lo : (25 / 16 : ℝ) < t ^ 2 := by nlinarith
   have ht2hi : t ^ 2 < (3969 / 2500 : ℝ) := by nlinarith
-  have hu2 : u < 1 + 63 / 50 + 3969 / 2500 := by linarith
   -- Each of `3a`, `3bt`, `3ct²` is the real value plus one of those differences.
-  have ea : 3 * (a : ℝ) = u + ((a - b * t) - (c * t ^ 2 - a)) := by simp only [hu]; ring
-  have eb : 3 * ((b : ℝ) * t) = u + ((b * t - c * t ^ 2) - (a - b * t)) := by
-    simp only [hu]; ring
-  have ec : 3 * ((c : ℝ) * t ^ 2) = u + ((c * t ^ 2 - a) - (b * t - c * t ^ 2)) := by
-    simp only [hu]; ring
   have ha0 : 0 ≤ a := by
     by_contra h
     have h' : a ≤ -1 := by omega
     have : (a : ℝ) ≤ -1 := by exact_mod_cast h'
-    linarith [hA'.1]
+    grind
   have ha1 : a ≤ 1 := by
     by_contra h
     have h' : 2 ≤ a := by omega
     have : (2 : ℝ) ≤ a := by exact_mod_cast h'
-    linarith [hA'.2]
+    grind
   have hb0 : 0 ≤ b := by
     by_contra h
     have h' : b ≤ -1 := by omega
     have h'' : (b : ℝ) ≤ -1 := by exact_mod_cast h'
-    have : (b : ℝ) * t ≤ -1 * t := mul_le_mul_of_nonneg_right h'' htpos.le
-    linarith [hB'.1]
+    nlinarith
   have hb1 : b ≤ 1 := by
     by_contra h
     have h' : 2 ≤ b := by omega
     have h'' : (2 : ℝ) ≤ b := by exact_mod_cast h'
-    have : 2 * t ≤ (b : ℝ) * t := mul_le_mul_of_nonneg_right h'' htpos.le
-    linarith [hB'.2]
+    nlinarith
   have hc0 : 0 ≤ c := by
     by_contra h
     have h' : c ≤ -1 := by omega
     have h'' : (c : ℝ) ≤ -1 := by exact_mod_cast h'
-    have : (c : ℝ) * t ^ 2 ≤ -1 * t ^ 2 := mul_le_mul_of_nonneg_right h'' (sq_nonneg t)
-    linarith [hC'.1]
+    nlinarith
   have hc1 : c ≤ 1 := by
     by_contra h
     have h' : 2 ≤ c := by omega
     have h'' : (2 : ℝ) ≤ c := by exact_mod_cast h'
-    have : 2 * t ^ 2 ≤ (c : ℝ) * t ^ 2 := mul_le_mul_of_nonneg_right h'' (sq_nonneg t)
-    linarith [hC'.2]
+    nlinarith
   clear_value u S
   interval_cases a <;> interval_cases b <;> interval_cases c <;> simp_all
 
@@ -362,7 +244,7 @@ noncomputable def t : ℝ := (2 : ℝ) ^ ((3 : ℝ)⁻¹)
 theorem t_cube : t ^ 3 = 2 := by
   unfold t
   rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num)]
-  norm_num
+  ring
 
 /-- The real embedding sending `θ` to the real cube root of two. -/
 noncomputable def phi : Zcbrt2 →+* ℝ where
@@ -379,9 +261,7 @@ theorem phi_apply (x : Zcbrt2) : phi x = x.a + x.b * t + x.c * t ^ 2 := rfl
 
 theorem two_norm_eq (x : Zcbrt2) : 2 * (norm x : ℝ) = phi x *
     ((x.a - x.b * t) ^ 2 + (x.b * t - x.c * t ^ 2) ^ 2 + (x.c * t ^ 2 - x.a) ^ 2) := by
-  have h6 : t ^ 6 = 4 := by
-    have : t ^ 6 = (t ^ 3) ^ 2 := by ring
-    rw [this, t_cube]; norm_num
+  have h6 : t ^ 6 = 4 := by grind [t_cube]
   simp only [norm, phi_apply]
   push_cast
   linear_combination (-2 * (x.b : ℝ) ^ 3 + 6 * x.a * x.b * x.c) * t_cube -
@@ -398,14 +278,12 @@ theorem eq_eps_zpow_of_norm_one (x : Zcbrt2) (hx : norm x = 1) :
     have : phi x *
         ((x.a - x.b * t) ^ 2 + (x.b * t - x.c * t ^ 2) ^ 2 + (x.c * t ^ 2 - x.a) ^ 2) ≤ 0 :=
       mul_nonpos_of_nonpos_of_nonneg hneg (by positivity)
-    rw [← h] at this
-    norm_num at this
+    grind
   have htpos : 0 < t := by unfold t; positivity
   have hE' : phi ((eps⁻¹ : Zcbrt2ˣ) : Zcbrt2) = 1 + t + t ^ 2 := by
     change ((1 : ℤ) : ℝ) + ((1 : ℤ) : ℝ) * t + ((1 : ℤ) : ℝ) * t ^ 2 = _
-    push_cast; ring
-  have hE : (1 : ℝ) < phi ((eps⁻¹ : Zcbrt2ˣ) : Zcbrt2) := by
-    rw [hE']; nlinarith [htpos]
+    ring
+  have hE : (1 : ℝ) < phi ((eps⁻¹ : Zcbrt2ˣ) : Zcbrt2) := by nlinarith
   obtain ⟨n, hn1, hn2⟩ := exists_mem_Ico_zpow hpos hE
   -- `y = x * eps^n` has real value in `[1, 1 + t + t²)`.
   set y : Zcbrt2 := x * ((eps ^ n : Zcbrt2ˣ) : Zcbrt2) with hy
@@ -420,19 +298,18 @@ theorem eq_eps_zpow_of_norm_one (x : Zcbrt2) (hx : norm x = 1) :
   have hy1 : 1 ≤ phi y := by
     rw [hy, map_mul, hphiE, zpow_neg]
     rw [le_mul_inv_iff₀ (zpow_pos hEpos n)]
-    simpa using hn1
+    grind
   have hy2 : phi y < phi ((eps⁻¹ : Zcbrt2ˣ) : Zcbrt2) := by
     rw [hy, map_mul, hphiE, zpow_neg]
     rw [mul_inv_lt_iff₀ (zpow_pos hEpos n)]
     rw [zpow_add_one₀ hEpos.ne'] at hn2
-    linarith
+    grind
   have hNy : norm y = 1 := by rw [hy, norm_mul, hx, norm_eps_zpow, mul_one]
   obtain ⟨ha, hb, hc⟩ := eq_one_of_fundamental t t_cube y.a y.b y.c hNy
     (by simpa [phi_apply] using hy1) (by rw [hE'] at hy2; simpa [phi_apply] using hy2)
   have hy_one : y = 1 := by apply Zcbrt2.ext <;> simp [ha, hb, hc]
   refine ⟨-n, ?_⟩
-  have : x = y * ((eps ^ (-n) : Zcbrt2ˣ) : Zcbrt2) := by
-    rw [hy, mul_assoc, ← Units.val_mul, ← zpow_add]; simp
+  have : x = y * ((eps ^ (-n) : Zcbrt2ˣ) : Zcbrt2) := by simp_all
   rw [this, hy_one, one_mul]
 
 /-- An element of norm `±1` is `±(θ - 1)^k`. -/
@@ -503,7 +380,7 @@ theorem two_mul_choose_two_add (n : ℕ) : 2 * n.choose 2 + n = n * n := by
 theorem choose_two_three_mul (n : ℕ) : (3 * n).choose 2 = 9 * n.choose 2 + 3 * n := by
   have h1 := two_mul_choose_two_add (3 * n)
   have h2 := two_mul_choose_two_add n
-  nlinarith
+  grind
 
 theorem pow_three_dvd_choose_two {v n : ℕ} (h : 3 ^ v ∣ n) : 3 ^ v ∣ n.choose 2 := by
   have h2 := two_mul_choose_two_add n
@@ -545,11 +422,10 @@ theorem second_order {R : Type*} [CommRing R] (D : R) : ∀ v n : ℕ, 3 ^ v ∣
     have hrel : ((n' : ℕ) : R) ^ 2 = n' + 2 * ((n'.choose 2 : ℕ) : R) := by
       have := two_mul_choose_two_add n'
       have h' : ((2 * n'.choose 2 + n' : ℕ) : R) = ((n' * n' : ℕ) : R) := by rw [this]
-      push_cast at h'
-      linear_combination -h'
+      grind
     rw [pow_mul', h, choose_two_three_mul]
-    have hcR : ((n'.choose 2 : ℕ) : R) = 3 ^ v * (c : R) := by rw [hc]; push_cast; ring
-    have hqR : ((n' : ℕ) : R) = 3 ^ v * (q : R) := by rw [hq]; push_cast; ring
+    have hcR : ((n'.choose 2 : ℕ) : R) = 3 ^ v * (c : R) := by simp_all
+    have hqR : ((n' : ℕ) : R) = 3 ^ v * (q : R) := by simp_all
     refine ⟨γ + 6 * (3 : R) ^ v * q * D * (c * D ^ 2 + 3 * γ)
       + 27 * 3 ^ v * (c * D ^ 2 + 3 * γ) ^ 2
       + (3 ^ v) ^ 2 * (q * D + 9 * c * D ^ 2 + 27 * γ) ^ 3, ?_⟩
@@ -648,11 +524,7 @@ theorem eq_zero_of_good (ν D : Zcbrt2) (hg : Good ν D) (n : ℕ)
       rw [hγ, e, c_expand, hC0, hc'] at h
       have hd : (3 : ℤ) ^ (v + 1) ∣ n * (ν * D).c := by
         refine ⟨-(3 * c' * (ν * D * D).c + 9 * (ν * γ).c), ?_⟩
-        push_cast at h
-        have e2 : (3 : ℤ) ^ (v + 5) = 243 * 3 ^ v := by ring
-        have e3 : (3 : ℤ) ^ (v + 1) = 3 * 3 ^ v := by ring
-        rw [e2] at h; rw [e3]
-        linarith
+        grind
       exact (coprime_three_pow hC1 (v + 1)).dvd_of_dvd_mul_right hd
     exact_mod_cast this
   · refine ⟨?_, hC0⟩
@@ -666,16 +538,10 @@ theorem eq_zero_of_good (ν D : Zcbrt2) (hg : Good ν D) (n : ℕ)
       rw [hγ, e, c_expand, hC0, hc'] at h
       obtain ⟨u, hu⟩ := hC1
       obtain ⟨w, hw⟩ := hC3
-      have hu3 : ¬ (3 : ℤ) ∣ u := by
-        rintro ⟨u', rfl⟩
-        exact hC2 ⟨u', by rw [hu]; ring⟩
+      have hu3 : ¬ (3 : ℤ) ∣ u := by omega
       have hd : (3 : ℤ) ^ (v + 1) ∣ n * u := by
         refine ⟨-(c' * w + (ν * γ).c), ?_⟩
-        push_cast at h
-        have e2 : (3 : ℤ) ^ (v + 5) = 243 * 3 ^ v := by ring
-        have e3 : (3 : ℤ) ^ (v + 1) = 3 * 3 ^ v := by ring
-        rw [e2, hu, hw] at h; rw [e3]
-        linarith
+        grind
       exact (coprime_three_pow hu3 (v + 1)).dvd_of_dvd_mul_right hd
     exact_mod_cast this
 
@@ -702,7 +568,6 @@ theorem zero_class (μ : Zcbrt2)
     ∃ k0 : Fin 9, k = k0.val ∧ (μ * E ^ k0.val).c = 0 := by
   have hk : k % 9 + 9 * (k / 9) = k := by omega
   have h0 : 0 ≤ k % 9 := Int.emod_nonneg k (by norm_num)
-  have h9 : k % 9 < 9 := Int.emod_lt_of_pos k (by norm_num)
   obtain ⟨k0, hk0⟩ : ∃ k0 : ℕ, k % 9 = k0 := ⟨(k % 9).toNat, by omega⟩
   have hk0lt : k0 < 9 := by omega
   obtain ⟨n, hn | hn⟩ := Int.eq_nat_or_neg (k / 9)
@@ -736,7 +601,7 @@ theorem eps_zpow_c (k : ℤ) (h : ((eps ^ k : Zcbrt2ˣ) : Zcbrt2).c = 0) : k = 0
   obtain ⟨k0, hk, hc⟩ := zero_class 1 good_one k (by simpa using h)
   have : ∀ k0 : Fin 9, ((1 : Zcbrt2) * E ^ k0.val).c = 0 → k0.val = 0 ∨ k0.val = 1 := by
     decide
-  rcases this k0 hc with h | h <;> simp [hk, h]
+  grind
 
 /-- The `θ²` coefficient of `(1 + θ)(θ - 1)^k` vanishes only for `k = 0, 3`. -/
 theorem one_add_theta_mul_eps_zpow_c (k : ℤ)
@@ -751,17 +616,14 @@ theorem thue_one (x y : ℤ) (h : y ^ 3 - 2 * x ^ 3 = 1 ∨ y ^ 3 - 2 * x ^ 3 = 
     x = 0 ∨ x = 1 ∨ x = -1 := by
   have hn : norm ⟨y, -x, 0⟩ = y ^ 3 - 2 * x ^ 3 := by simp only [norm]; ring
   obtain ⟨k, hk⟩ := units ⟨y, -x, 0⟩ (by rw [hn]; exact h)
-  have hc : ((eps ^ k : Zcbrt2ˣ) : Zcbrt2).c = 0 := by
-    rcases hk with hk | hk
-    · have := congrArg Zcbrt2.c hk; simpa using this.symm
-    · have := congrArg Zcbrt2.c hk; simp only [neg_c] at this; linarith
+  have hc : ((eps ^ k : Zcbrt2ˣ) : Zcbrt2).c = 0 := by grind [neg_c]
   have hb : ((eps ^ k : Zcbrt2ˣ) : Zcbrt2).b = 0 ∨ ((eps ^ k : Zcbrt2ˣ) : Zcbrt2).b = 1 := by
     rcases eps_zpow_c k hc with rfl | rfl
     · left; simp
     · right; rw [zpow_one]; rfl
   rcases hk with hk | hk
-  · have := congrArg Zcbrt2.b hk; simp only at this; rcases hb with hb | hb <;> omega
-  · have := congrArg Zcbrt2.b hk; simp only [neg_b] at this; rcases hb with hb | hb <;> omega
+  · grind
+  · grind [neg_b]
 
 /-- Solutions of `y³ - 2x³ = ±3`. -/
 theorem thue_three (x y : ℤ) (h : y ^ 3 - 2 * x ^ 3 = 3 ∨ y ^ 3 - 2 * x ^ 3 = -3) :
@@ -773,9 +635,7 @@ theorem thue_three (x y : ℤ) (h : y ^ 3 - 2 * x ^ 3 = 3 ∨ y ^ 3 - 2 * x ^ 3 
     have h3 : norm (⟨1, 1, 0⟩ : Zcbrt2) = 3 := by decide
     have := congrArg norm hw
     rw [hn, norm_mul, h3] at this
-    rcases h with h | h
-    · left; omega
-    · right; omega
+    omega
   obtain ⟨k, hk⟩ := units w hnw
   have hc : ((⟨1, 1, 0⟩ : Zcbrt2) * ((eps ^ k : Zcbrt2ˣ) : Zcbrt2)).c = 0 := by
     rcases hk with hk | hk
@@ -784,9 +644,7 @@ theorem thue_three (x y : ℤ) (h : y ^ 3 - 2 * x ^ 3 = 3 ∨ y ^ 3 - 2 * x ^ 3 
       rw [hk, mul_neg] at this
       simp only [neg_c] at this
       linarith
-  have e3 : ((⟨1, 1, 0⟩ : Zcbrt2) * ((eps ^ (3 : ℤ) : Zcbrt2ˣ) : Zcbrt2)) = ⟨-5, 4, 0⟩ := by
-    rw [show (3 : ℤ) = ((3 : ℕ) : ℤ) from rfl, zpow_natCast, Units.val_pow_eq_pow_val]
-    decide
+  have e3 : ((⟨1, 1, 0⟩ : Zcbrt2) * ((eps ^ (3 : ℤ) : Zcbrt2ˣ) : Zcbrt2)) = ⟨-5, 4, 0⟩ := by tauto
   rcases one_add_theta_mul_eps_zpow_c k hc with rfl | rfl
   · rcases hk with hk | hk
     · rw [hk] at hw
@@ -798,11 +656,7 @@ theorem thue_three (x y : ℤ) (h : y ^ 3 - 2 * x ^ 3 = 3 ∨ y ^ 3 - 2 * x ^ 3 
       simp at hb
       left; omega
   · rcases hk with hk | hk
-    · rw [hk, e3] at hw
-      have hb := congrArg Zcbrt2.b hw
-      have ha := congrArg Zcbrt2.a hw
-      simp only at hb ha
-      right; right; right; constructor <;> omega
+    · grind
     · rw [hk, mul_neg, e3] at hw
       have hb := congrArg Zcbrt2.b hw
       have ha := congrArg Zcbrt2.a hw
@@ -823,18 +677,10 @@ theorem cubic_points (x y : ℤ) (hx : 2 ≤ x) (hxe : Even x) (hyo : Odd y)
   have hg : 0 < Int.gcd x y := Int.gcd_pos_of_ne_zero_left _ (by omega)
   obtain ⟨x1, y1, hco, hx1, hy1⟩ := Int.exists_gcd_one hg
   generalize hgdef : (Int.gcd x y : ℤ) = g at hx1 hy1
-  have hgpos : 0 < g := by rw [← hgdef]; exact_mod_cast hg
   have hkey : g ^ 2 * (y1 ^ 3 - 2 * x1 ^ 3) = y1 - 2 * x1 := by
-    have : g * (g ^ 2 * (y1 ^ 3 - 2 * x1 ^ 3)) = g * (y1 - 2 * x1) := by
-      rw [hx1, hy1] at h; linear_combination h
-    exact mul_left_cancel₀ hgpos.ne' this
-  have hgodd : Odd g := by rw [hy1] at hyo; exact (Int.odd_mul.mp hyo).2
-  have hy1odd : Odd y1 := by rw [hy1] at hyo; exact (Int.odd_mul.mp hyo).1
-  have hx1even : Even x1 := by
-    rw [hx1] at hxe
-    rcases Int.even_mul.mp hxe with h | h
-    · exact h
-    · exact absurd h (Int.not_even_iff_odd.mpr hgodd)
+    have : g * (g ^ 2 * (y1 ^ 3 - 2 * x1 ^ 3)) = g * (y1 - 2 * x1) := by grind
+    nlinarith
+  have hy1odd : Odd y1 := by grind
   have hcodd : Odd (y1 ^ 3 - 2 * x1 ^ 3) := Odd.sub_even hy1odd.pow (even_two_mul _)
   -- `y1³ - 2x1³` divides `y1 - 2x1`, hence `6x1³`, and it is coprime to `x1`.
   have hc6 : (y1 ^ 3 - 2 * x1 ^ 3) ∣ 6 := by
@@ -850,22 +696,21 @@ theorem cubic_points (x y : ℤ) (hx : 2 ≤ x) (hxe : Even x) (hyo : Odd y)
       have hc' : y1 ^ 3 - 2 * x1 ^ 3 = y1 ^ 3 + x1 * (-2 * x1 ^ 2) := by ring
       rw [hc']; exact h2.pow_right
     exact hcop.dvd_of_dvd_mul_right h2
-  have hxne : x1 ≠ 0 := by rintro rfl; simp at hx1; omega
+  have hxne : x1 ≠ 0 := by grind
   rcases odd_dvd_six _ hcodd hc6 with hc | hc | hc | hc
   · rcases thue_one x1 y1 (Or.inl hc) with h0 | h0 | h0
     · exact absurd h0 hxne
-    · rw [h0] at hx1even; exact absurd hx1even (by decide)
-    · rw [h0] at hx1even; exact absurd hx1even (by decide)
+    · grind
+    · grind
   · rcases thue_one x1 y1 (Or.inr hc) with h0 | h0 | h0
     · exact absurd h0 hxne
-    · rw [h0] at hx1even; exact absurd hx1even (by decide)
-    · rw [h0] at hx1even; exact absurd hx1even (by decide)
+    · grind
+    · grind
   all_goals
-    have h3 : y1 ^ 3 - 2 * x1 ^ 3 = 3 ∨ y1 ^ 3 - 2 * x1 ^ 3 = -3 := by
-      first | exact Or.inl hc | exact Or.inr hc
+    have h3 : y1 ^ 3 - 2 * x1 ^ 3 = 3 ∨ y1 ^ 3 - 2 * x1 ^ 3 = -3 := by omega
     rcases thue_three x1 y1 h3 with h0 | h0 | ⟨hx4, hy5⟩ | ⟨hx4, hy5⟩
-    · rw [h0] at hx1even; exact absurd hx1even (by decide)
-    · rw [h0] at hx1even; exact absurd hx1even (by decide)
+    · grind
+    · grind
     · rw [hx4, hy5] at hkey
       have hg1 : g = 1 := by nlinarith
       rw [hx1, hy1, hx4, hy5, hg1]; norm_num
@@ -907,9 +752,7 @@ theorem three_collision_iff {n m : ℕ} (hlt : n < m) :
       have hP : threeBlockProduct m = 2 * threeBlockProduct n := by omega
       have hZ : ((m:ℤ)+2)^3 - ((m:ℤ)+2) = 2 * (((n:ℤ)+2)^3 - ((n:ℤ)+2)) := by
         unfold threeBlockProduct at hP
-        have := congrArg (Nat.cast : ℕ → ℤ) hP
-        push_cast at this
-        linear_combination this
+        grind
       obtain ⟨hx, hy⟩ := Zcbrt2.cubic_points ((n:ℤ)+2) ((m:ℤ)+2) (by omega)
         ⟨(j:ℤ), by omega⟩ ⟨(i:ℤ)-1, by omega⟩ hZ
       obtain rfl : n = 2 := by omega
